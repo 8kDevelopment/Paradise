@@ -1,0 +1,4 @@
+# Where the UPDATE button looks for new versions.
+# Put your GitHub project on the last line, for example: YourName/Paradise
+# In that project, make a release with a tag such as v1.7.0 and attach Paradise.zip.
+# While this is empty, UPDATE lets you choose a Paradise.zip you downloaded.

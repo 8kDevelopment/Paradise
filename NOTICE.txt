@@ -1,0 +1,16 @@
+Paradise is free software under the GNU General Public License v3 (see LICENSE).
+
+tools/get-runtimes.ps1 comes unchanged from Americas Launcher 3.5.13
+(github.com/isaac-btw/AmericasLauncher), which took it from VODKA.
+VODKA's option names, the build steps, the mod checks and the list of story saves
+were learned from Americas Launcher. Paradise's own code is new.
+Story saves, mods, the radio and VODKA itself are not included. They are downloaded
+from their own pages when the user asks, and checked against a SHA-256 checksum.
+
+The GTA6 Mods and SixM tabs show those sites live. Nothing from them is copied into Paradise.
+The SixM test files follow the format in SixM's public documentation (getsixm.com/docs).
+
+Letters are drawn from Inter, Poppins, Noto Sans CJK, Loma and DejaVu Sans.
+
+Fonts:  python3 gen_fonts.py
+Build:  GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o Paradise.exe .

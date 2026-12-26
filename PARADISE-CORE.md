@@ -1,0 +1,48 @@
+# Paradise Core: the engine
+
+Paradise Core is the engine that `Paradise.exe` starts. Its file is named `vodka.exe`, because mods look for that name.
+It is based on the GPL-3.0 engine VODKA 0.9.2. See `NOTICE.txt` in each download for the credits.
+
+## 0.9.2, version 13 (prepared, not built yet)
+### Changed
+- Full optimization for the engine build, the same kind the original engine's releases use
+
+## 0.9.2, version 12.1 TEST
+### Changed
+- One launcher only: `Paradise.exe`. The old second launcher is gone from the zip. The engine is the same as in version 12
+
+## 0.9.2, version 12 TEST
+### Added
+- XeSS: broken and far too bright pixels are removed from the picture before XeSS uses it
+### Fixed
+- Intel Arc: strict shader math, against purple and white sparkles on cars and white blobs on roads
+
+## 0.9.2, version 11 TEST (source only)
+### Fixed
+- Arc B570 and B580: scrambled colors from packed color bytes
+- Arc B570 and B580: colored speckles, with stricter memory ordering
+- Intel Arc: a crash of Intel's shader compiler at the start
+- Intel Arc: the game's extra compute queue is off, because owners reported crashes with it
+
+## 0.9.2, version 10 TEST (source only)
+### Added
+- Intel Arc support from the Arc edition of the engine
+- XeSS frame generation up to 4x on Intel Arc
+- A ray tracing guard for the B570 and B580 from Battlemage Unified
+- An Intel Arc page in the old launcher
+
+## 0.9.2, version 9
+### Changed
+- First version built from its own source code
+
+## 0.9.2, version 8
+The last version made by changing the finished program.
+### Added
+- Paradise name, colors, logo and palm artwork, also in the F10 menu and the FPS counter
+- Frame rate limits of 240 and 260, or none
+- Update mods and Install Homestead buttons that open `Paradise.exe`
+- Plays without a separate VODKA download
+
+No separate records were kept of versions 1 to 7. Everything they added is in version 8.
+
+Arc support is still being tested. No version with it has been confirmed on an Arc card yet.

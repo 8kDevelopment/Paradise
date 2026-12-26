@@ -1,0 +1,68 @@
+# Paradise
+
+A fast Windows launcher in one program, with a teal and dark design and 19 languages.
+
+- FPS profiles that fit the graphics card, processor and memory of the PC
+- Frame generation: DLSS, FSR and XeSS, with a check for missing files
+- Settings for NVIDIA, AMD and Intel Arc cards
+- Mods, save backups, updates and older versions
+
+The game and its files are not part of this project. You need your own copy.
+
+## Use it
+
+1. Download `Paradise.zip` from Releases and extract it.
+2. Open `Paradise.exe`.
+3. In **Settings, Files** choose your game file and the engine.
+4. Press **Build shaders** once, then **Play**.
+
+## Every version
+
+[CHANGELOG.md](CHANGELOG.md) lists every change, fix and addition.
+The engine has its own list in [PARADISE-CORE.md](PARADISE-CORE.md).
+
+| Version | Main change |
+|---|---|
+| [1.19.0](versions/1.19.0.md) | Highest FPS goes further on every card: Performance upscaling, and lighter reflections, water, grass, trees, hair, fog and small effects |
+| [1.18.0](versions/1.18.0.md) | Intel Arc: strict shader math, against purple and white sparkles on cars and white blobs on roads |
+| [1.17.3](versions/1.17.3.md) | Fixed: a web shortcut or another wrong file could be chosen as the game, and the game then closed after 0 seconds (code 1) |
+| [1.17.2](versions/1.17.2.md) | Play downloads missing engine and frame generation files by itself, without asking first, then starts the game |
+| [1.17.1](versions/1.17.1.md) | Fixed: "The file check did not finish" stopped players before the game started |
+| [1.17.0](versions/1.17.0.md) | Intel Arc B570 and B580: two engine switches against colored speckles, also used when the shaders are built |
+| [1.16.0](versions/1.16.0.md) | New look, the same as Paradise Core: teal and navy, slanted tabs, arrow pickers and Play at the bottom right |
+| [1.15.0](versions/1.15.0.md) | Intel Arc: Paradise recognises an engine with Arc support, such as the new Paradise Core, and uses it without asking you to switch |
+| [1.14.0](versions/1.14.0.md) | New Frame generation picker on Options: Auto, DLSS, FSR or XeSS |
+| [1.13.2](versions/1.13.2.md) | Fixed: the game could not start in a new Paradise Core or VODKA folder, because Microsoft's Direct3D files were missing |
+| [1.13.1](versions/1.13.1.md) | Recognises Paradise Core when it is built from source |
+| [1.13.0](versions/1.13.0.md) | Plays with Paradise Core on its own: no separate VODKA download needed |
+| [1.12.0](versions/1.12.0.md) | New FPS limit in Options: Auto, 30, 60, 120, 240 or 260 |
+| [1.11.0](versions/1.11.0.md) | Fixed: Install on SuperGTA now installs it |
+| [1.10.0](versions/1.10.0.md) | New: Update mods and Install Homestead buttons in Paradise Core's launcher open Paradise and do the job |
+| [1.9.0](versions/1.9.0.md) | New Update mods button in Mods, Installed: gets the newest version of your mods |
+| [1.8.0](versions/1.8.0.md) | Fixed: turning off the 60 FPS limit now works |
+| [1.7.1](versions/1.7.1.md) | Fixed: Homestead now installs from Mods > Browse |
+| [1.7.0](versions/1.7.0.md) | Fixed: VISE stopped before it finished |
+| [1.6.2](versions/1.6.2.md) | Fixed: VISE now installs from Mods > Browse |
+| [1.6.1](versions/1.6.1.md) | The version now shows in the launcher and its window title |
+| [1.6.0](versions/1.6.0.md) | Save transfer from other launchers |
+| [1.5.0](versions/1.5.0.md) | V-Sync 60 FPS |
+| [1.4.0](versions/1.4.0.md) | GTA6 Mods and SixM tabs, with a local host for testing scripts |
+| [1.3.0](versions/1.3.0.md) | Mod browser, Custom Radio and story saves |
+| [1.2.0](versions/1.2.0.md) | Options, Saves and Tools tabs, automatic save backups, play time |
+| [1.1.0](versions/1.1.0.md) | First version: profiles, live meters, Build shaders and Play |
+
+
+## Build it
+
+You need [Go](https://go.dev/dl/). There are no other packages.
+
+```
+go build -trimpath -ldflags "-H windowsgui -s -w" -o Paradise.exe .
+go test ./...
+```
+
+`python release.py 1.19.1 "What changed"` makes a new version with its zips.
+
+## License
+
+GPL v3, see `LICENSE`. Credits are in `NOTICE.txt`.

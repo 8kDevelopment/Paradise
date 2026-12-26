@@ -1,0 +1,5 @@
+Paradise.exe
+dist/
+__pycache__/
+*.zip
+*.log

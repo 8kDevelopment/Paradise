@@ -1,0 +1,146 @@
+PARADISE - WHAT CHANGED IN EACH VERSION
+
+1.19.0
+- Highest FPS goes further on every card: Performance upscaling, and lighter reflections, water, grass, trees, hair, fog and small effects
+- Leaving Highest FPS gives the game its own values back. What you set yourself with F10 is kept
+
+1.18.0
+- Intel Arc: strict shader math, against purple and white sparkles on cars and white blobs on roads. Shaders have to be built once more
+- Weak PCs and Highest FPS: steadier, cheaper lighting. Bounced light and sun shadows stay at medium so they do not flash or vanish, and fog, lamp shadows and water reflections cost less
+- Lighting you chose yourself with F10 is kept
+
+1.17.3
+- Fixed: a web shortcut or another wrong file could be chosen as the game, and the game then closed after 0 seconds (code 1)
+- Paradise checks that the game and the engine are the right files, finds the game in the same folder when it can, and repairs a wrong choice from an older version
+- A damaged or incomplete game file gets its own message
+
+1.17.2
+- Play downloads missing engine and frame generation files by itself, without asking first, then starts the game
+
+1.17.1
+- Fixed: "The file check did not finish" stopped players before the game started
+- The engine's files are now downloaded by Paradise itself, with no extra window and with progress in MB
+- Three ways to download and a second address for Microsoft's file, so a blocked one no longer ends it
+- Files that another engine on the PC already has are copied, not downloaded again
+- One failed file no longer stops the others, and the game can start without the optional ones
+- If a download fails, Paradise says which file and why, offers your browser instead, and finds the file in Downloads
+
+1.17.0
+- Intel Arc B570 and B580: two engine switches against colored speckles, also used when the shaders are built
+- Intel Arc: no hardware compute queue, lighter crowds, traffic and view distance, and fewer shader threads during play
+- Intel Arc: offers the shader build before the first game with an engine
+- Intel Arc: checks the driver version, opens Intel's page when it is old, and holds XeSS at 2x on drivers without 3x and 4x
+- XeSS frame generation: a missing libxell.dll is found and downloaded, and after a game Paradise says whether it worked and why not
+- Highest FPS and Low delay use XeSS Performance on Intel Arc
+- Ryzen 5 5500, 5600G and 5700G: lighter world, because these chips have half the cache
+- 12 to 24 GB of RAM: warns when the page file cannot grow or the Windows drive is nearly full
+- 16 GB of RAM: keeps more memory free for Windows
+
+1.16.0
+- New look, the same as Paradise Core: teal and navy, slanted tabs, arrow pickers and Play at the bottom right.
+- Four tabs: Settings, Saves, Mods and System. The other pages are under them. Settings, Files is where you choose the game and vodka.exe.
+- The card on the right shows VRAM, GPU, CPU and RAM, and explains the setting under your mouse.
+- The arrow next to Play opens Runtime files, NVIDIA profile and the last game log.
+- The window is bigger and draws much faster.
+
+1.15.0
+- Intel Arc: Paradise recognises an engine with Arc support, such as the new Paradise Core, and uses it without asking you to switch.
+
+1.14.0
+- New Frame generation picker on Options: Auto, DLSS, FSR or XeSS. It only shows what your graphics card can run.
+- RTX 50: DLSS up to 4x. RTX 40: DLSS 2x. Intel Arc: XeSS up to 4x. Every card: FSR 2x and XeSS 2x.
+- FSR uses FSR 4 on cards that have it and FSR 3.1 on the others.
+- Missing frame generation files are offered for download when you press Play.
+- Intel Arc: Paradise offers to switch you to the Intel Arc engine, which has corrections for Arc.
+
+1.13.2
+- Fixed: the game could not start in a new Paradise Core or VODKA folder, because Microsoft's Direct3D files were missing. Play and Build shaders now offer to download them, then go on
+- Fixed: Build shaders prepared them for the wrong console mode, so the game made many of them again
+- Clear message when Paradise is opened from inside the zip
+
+1.13.1
+- Recognises Paradise Core when it is built from source
+
+1.13.0
+- Plays with Paradise Core on its own: no separate VODKA download needed
+- Finds Paradise Core by itself, and asks once before switching from an older VODKA folder
+- The Files row now says Core, and shows when Paradise Core is in use
+
+1.12.0
+- New FPS limit in Options: Auto, 30, 60, 120, 240 or 260
+- Frame cap off still means no limit at all
+- If the game closes early with a limit above 60, Paradise goes back to your profile's limit
+
+1.11.0
+- Fixed: Install on SuperGTA now installs it. Before, Paradise only opened its page
+- SuperGTA brings VISE along if yours is missing or older than 0.9.10
+- Mods, Installed: SuperGTA and other VISE package mods can be switched on, off and removed
+- Update mods also updates SuperGTA, and it comes along when you choose another VODKA folder
+- Install file knows SuperGTA's zip, also when a site renamed it
+
+1.10.0
+- New: Update mods and Install Homestead buttons in Paradise Core's launcher open Paradise and do the job
+- Paradise finds the VODKA folder Paradise Core uses, and asks before switching to it
+- Clear message when Paradise Core was started from inside its zip
+
+1.9.0
+- New Update mods button in Mods, Installed: gets the newest version of your mods
+- Your mods come along when you choose another VODKA folder
+- Fixed: updating VODKA in Paradise no longer drops VISE, plugins and scripts
+- Homestead: uses its maker's update list, and finds second copies in VODKA's extra and shared mods folders
+- Homestead: clearer messages after a game when something is wrong
+
+1.8.0
+- Fixed: turning off the 60 FPS limit now works. Before, VODKA ignored it
+- New Frame cap switch in Options: on uses your profile's limit, off removes it
+- New palm tree and beach artwork, logo and icon
+
+1.7.1
+- Fixed: Homestead now installs from Mods > Browse. Install also updates and repairs it
+- Extra copies of Homestead, which stop it from working, move to Removed mods
+- After a game, Paradise says so if Homestead did not start
+- Warns when your VISE is old enough to crash Homestead
+- Fixed: VISE could not be updated while one of its plugins was switched off
+
+1.7.0
+- Fixed: VISE stopped before it finished. If its own installer fails, Paradise now puts the checked files in place itself
+- If an install still cannot work, Paradise says exactly why and can open the full report
+- New Updates tab with UPDATE and DOWNGRADE, moved out of Tools
+- The Updates tab looks for a new version when you open it, and lists every older version
+
+1.6.2
+- Fixed: VISE now installs from Mods > Browse. Paradise runs its own installer
+- Kerosene, Menyoo and Custom Radio also install from Mods > Browse
+- A warning shows when two mod loaders would replace each other
+- VISE can be switched off or removed under Installed
+- Mods that need VISE now say so, and mods with their own steps offer to open their page
+
+1.6.1
+- The version now shows in the launcher and its window title
+- CHANGELOG.txt lists what changed in every version
+
+1.6.0
+- Save transfer from other launchers
+- Mod manager: turn mods on or off, or remove them
+- Fast loading
+- GTA6 Mods opens in its own window
+- UPDATE and DOWNGRADE buttons
+
+1.5.0
+- V-Sync 60 FPS
+- Intel Arc support through VODKA for Intel Arc
+
+1.4.0
+- GTA6 Mods and SixM tabs, with a local host for testing scripts
+- Settings that match your processor, graphics card and memory
+- Low delay profile, experimental frame rate unlock, keyboard and mouse
+
+1.3.0
+- Mod browser, Custom Radio and story saves
+- AMD and other VODKA versions, 18 more languages
+
+1.2.0
+- Options, Saves and Tools tabs, automatic save backups, play time
+
+1.1.0
+- First version: profiles, live meters, Build shaders and Play

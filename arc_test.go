@@ -1,0 +1,144 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+func TestArcPC(t *testing.T) {
+	b570 := Hardware{CPU: "AMD Ryzen 5 5600G with Radeon Graphics", GPU: "Intel(R) Arc(TM) B570 Graphics", Driver: "32.0.101.8424", Cores: 6, Sockets: 1, AVX2: true, VRAM: 10, RAM: 16, Commit: 18}
+	for d, want := range map[string][2]bool{"32.0.101.8424": {true, true}, "32.0.101.9175": {false, true}, "32.0.101.9261": {}, "31.0.101.5972": {true, true}, "32.0.200.100": {}, "": {}} {
+		h := b570
+		h.Driver = d
+		if h.oldArc(genDriver) != want[0] || h.oldArc(arcDriver) != want[1] {
+			t.Error(d)
+		}
+		m := chooseGen(settingsFor(0, true, nvidia, h, ""), Options{Gen: "xess 4x"}, h, "")
+		if rate := xessRate(m); (rate == "2") != want[0] {
+			t.Error(d, rate)
+		}
+	}
+	other := b570
+	other.GPU = "NVIDIA GeForce RTX 5050"
+	if other.oldArc(arcDriver) || arcEnv(other) != nil {
+		t.Error("only for Arc")
+	}
+	for gpu, n := range map[string]int{"Intel(R) Arc(TM) B570 Graphics": 4, "Intel(R) Arc(TM) B580 Graphics": 4, "Intel(R) Arc(TM) Pro B50 Graphics": 4, "Intel(R) Arc(TM) B390 GPU": 2, "Intel(R) Arc(TM) A770 Graphics": 2, "Intel(R) UHD Graphics 770": 0} {
+		if e := arcEnv(Hardware{GPU: gpu}); len(e) != n {
+			t.Error(gpu, e)
+		}
+	}
+	if n, err := strconv.ParseUint(strictMath, 10, 32); err != nil || uint32(n) != ^uint32(256|512|16384) {
+		t.Error("strictMath", n, err)
+	}
+	// The PC in the report: a six-core APU, 16 GB and a B570.
+	m := settingsFor(0, true, nvidia, b570, "")
+	if m["crowd_density"] != "40%" || m["draw_scale"] != "50%" || m["texture_detail"] != "1 level down" || m["upscaler"] != "xess" {
+		t.Error(m)
+	}
+	if m := settingsFor(1, true, nvidia, b570, ""); m["upscaler_mode"] != "performance" {
+		t.Error(m)
+	}
+	if e := hardwareEnv(b570); e["LARP_IN_WORLD_PIPELINE_WORKERS"] != "2" || e["LARP_HOST_RAM_FLOOR_MB"] != "1536" {
+		t.Error(e)
+	}
+	if f := genFiles(m); len(f) != 2 || !slices.Contains(f, filepath.Join("xess", "libxell.dll")) {
+		t.Error(f)
+	}
+	for list, fixed := range map[string]bool{"?:\\pagefile.sys\x00\x00": false, "C:\\pagefile.sys 0 0\x00": false, "C:\\pagefile.sys 2048 4096\x00\x00": true, "\x00": true, "C:\\p.sys 16 16\x00D:\\p.sys 0 0\x00": false} {
+		if fixedPages(list) != fixed {
+			t.Errorf("%q", list)
+		}
+	}
+	b570.Free = 200
+	if b570.lowPageFile() {
+		t.Error("a page file that grows")
+	}
+	if b570.PageFixed = true; !b570.lowPageFile() {
+		t.Error("a fixed page file")
+	}
+	b570.PageFixed, b570.Free = false, 6
+	if !b570.lowPageFile() {
+		t.Error("a full drive")
+	}
+}
+
+func TestXessReport(t *testing.T) {
+	for log, want := range map[string]struct {
+		has  string
+		good bool
+	}{
+		"nothing": {"", true},
+		"\x1b[32m INFO\x1b[0m XeSS frame generation: its swap chain presents multiplier=4\n":                                                        {"was on", true},
+		"WARN \x1b[2mlarp_gpu::xefg\x1b[0m: XeSS frame generation: not loaded; frames are presented as they are why=x\n":                            {"could not be loaded", false},
+		"WARN XeSS frame generation declined the swap chain, using plain presentation why=no supported interpolation count\n":                       {"driver refused", false},
+		"WARN XeSS frame generation declined the swap chain, using plain presentation why=initialization (-7)\n":                                    {"overlays", false},
+		"XeSS frame generation: its swap chain presents\n" + strings.Repeat("XeSS frame generation: generating failed; paused for this frame\n", 6): {"kept failing", false},
+	} {
+		if s, good := xessReport(log); good != want.good || !strings.Contains(s, want.has) || (s == "") != (want.has == "") {
+			t.Errorf("%q: %q %v", log, s, good)
+		}
+	}
+	if !gpuLost("error 0x887a0006") || gpuLost("fine") {
+		t.Error("gpuLost")
+	}
+	p := filepath.Join(t.TempDir(), "log")
+	os.WriteFile(p, []byte("first"+strings.Repeat("-", 100)+"last"), 0o644)
+	if s := readEnds(p, 10); !strings.HasPrefix(s, "first") || !strings.HasSuffix(s, "last") || len(s) != 21 {
+		t.Error(s)
+	}
+	if s := readEnds(p, 1000); len(s) != 109 {
+		t.Error(len(s))
+	}
+}
+
+func TestLightLighting(t *testing.T) {
+	weak := Hardware{CPU: "AMD Ryzen 5 1400 Quad-Core Processor", GPU: "NVIDIA GeForce RTX 5050", Cores: 4, Sockets: 1, VRAM: 8, RAM: 32}
+	strong := Hardware{CPU: "AMD Ryzen 7 9800X3D 8-Core Processor", GPU: "NVIDIA GeForce RTX 4090", Cores: 8, Sockets: 1, VRAM: 24, RAM: 64}
+	if m := settingsFor(0, true, nvidia, strong, ""); m["lighting_quality"] != "" || m["global_illumination_quality"] != "" {
+		t.Error("a strong PC keeps its lighting", m)
+	}
+	m := settingsFor(0, true, nvidia, weak, "")
+	const list = "; Values: default, low, medium, high, ultra.\n"
+	in := list + "global_illumination_quality = low\n" + list + "directional_shadow_quality = default\n" + list + "lighting_quality = high\n" + list + "local_shadow_quality = default\n; Values: default, off, on.\nwater_reflection_ssr = on\n"
+	out, _ := editINI(in, m)
+	for _, w := range []string{"global_illumination_quality = medium\n", "directional_shadow_quality = medium\n", "lighting_quality = high\n", "local_shadow_quality = low\n", "water_reflection_ssr = on\n"} {
+		if !strings.Contains(out, w) {
+			t.Error(w, out)
+		}
+	}
+	if strings.Contains(out, "?") {
+		t.Error(out)
+	}
+}
+
+func TestHighestFPS(t *testing.T) {
+	strong := Hardware{CPU: "AMD Ryzen 7 9800X3D 8-Core Processor", GPU: "NVIDIA GeForce RTX 4090", Cores: 8, Sockets: 1, VRAM: 24, RAM: 64}
+	const list = "; Values: low, medium, high, ultra. Next start.\n"
+	in := list + "reflection_quality = default\n" + list + "tree_quality = high\n" + list + "global_illumination_quality = default\n; Values: 0.25, 0.5, 1.\ngrass_lod = default\n; Values: quality, balanced, performance.\nupscaler_mode = default\n"
+	fast, _ := editINI(in, settingsFor(1, true, nvidia, strong, ""))
+	for _, w := range []string{"reflection_quality = low\n", "tree_quality = high\n", "global_illumination_quality = medium\n", "grass_lod = 0.5\n", "upscaler_mode = performance\n"} {
+		if !strings.Contains(fast, w) {
+			t.Error(w, fast)
+		}
+	}
+	// Back on Balanced the game's own values return, and what the player chose since stays.
+	m := settingsFor(0, true, nvidia, strong, "")
+	resetLight(m)
+	back, _ := editINI(strings.Replace(fast, "grass_lod = 0.5", "grass_lod = 1", 1), m)
+	for _, w := range []string{"reflection_quality = default\n", "tree_quality = high\n", "global_illumination_quality = default\n", "grass_lod = 1\n", "upscaler_mode = quality\n"} {
+		if !strings.Contains(back, w) {
+			t.Error(w, back)
+		}
+	}
+	// On the same profile nothing is given back.
+	m = settingsFor(1, true, nvidia, strong, "")
+	resetLight(m)
+	if again, n := editINI(fast, m); again != fast || strings.ContainsAny(again, "!?") {
+		t.Error(n, again)
+	}
+}
