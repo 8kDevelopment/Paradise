@@ -3,3 +3,4 @@ dist/
 __pycache__/
 *.zip
 *.log
+!downloads/**/*.zip

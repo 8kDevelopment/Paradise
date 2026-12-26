@@ -11,7 +11,7 @@ The game and its files are not part of this project. You need your own copy.
 
 ## Use it
 
-1. Download `Paradise.zip` from Releases and extract it.
+1. Download the newest zip from [downloads](downloads/README.md) and extract it.
 2. Open `Paradise.exe`.
 3. In **Settings, Files** choose your game file and the engine.
 4. Press **Build shaders** once, then **Play**.
