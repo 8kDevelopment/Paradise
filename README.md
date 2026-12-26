@@ -23,6 +23,7 @@ The engine has its own list in [PARADISE-CORE.md](PARADISE-CORE.md).
 
 | Version | Main change |
 |---|---|
+| [1.20.0](versions/1.20.0.md) | Intel Arc: light passes in order, safe Global Illumination, smaller textures on 8 and 10 GB cards |
 | [1.19.0](versions/1.19.0.md) | Highest FPS goes further on every card: Performance upscaling, and lighter reflections, water, grass, trees, hair, fog and small effects |
 | [1.18.0](versions/1.18.0.md) | Intel Arc: strict shader math, against purple and white sparkles on cars and white blobs on roads |
 | [1.17.3](versions/1.17.3.md) | Fixed: a web shortcut or another wrong file could be chosen as the game, and the game then closed after 0 seconds (code 1) |
@@ -61,7 +62,7 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o Paradise.exe .
 go test ./...
 ```
 
-`python release.py 1.19.1 "What changed"` makes a new version with its zips.
+`python release.py 1.20.1 "What changed"` makes a new version with its zips.
 
 ## License
 

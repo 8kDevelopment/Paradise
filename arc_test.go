@@ -27,7 +27,7 @@ func TestArcPC(t *testing.T) {
 	if other.oldArc(arcDriver) || arcEnv(other) != nil {
 		t.Error("only for Arc")
 	}
-	for gpu, n := range map[string]int{"Intel(R) Arc(TM) B570 Graphics": 4, "Intel(R) Arc(TM) B580 Graphics": 4, "Intel(R) Arc(TM) Pro B50 Graphics": 4, "Intel(R) Arc(TM) B390 GPU": 2, "Intel(R) Arc(TM) A770 Graphics": 2, "Intel(R) UHD Graphics 770": 0} {
+	for gpu, n := range map[string]int{"Intel(R) Arc(TM) B570 Graphics": 5, "Intel(R) Arc(TM) B580 Graphics": 5, "Intel(R) Arc(TM) Pro B50 Graphics": 5, "Intel(R) Arc(TM) B390 GPU": 2, "Intel(R) Arc(TM) A770 Graphics": 2, "Intel(R) UHD Graphics 770": 0} {
 		if e := arcEnv(Hardware{GPU: gpu}); len(e) != n {
 			t.Error(gpu, e)
 		}
@@ -140,5 +140,27 @@ func TestHighestFPS(t *testing.T) {
 	resetLight(m)
 	if again, n := editINI(fast, m); again != fast || strings.ContainsAny(again, "!?") {
 		t.Error(n, again)
+	}
+}
+
+func TestArcKeepsThePicture(t *testing.T) {
+	const list = "; Values: default, low, medium, high, ultra.\n"
+	arc := Hardware{GPU: "Intel(R) Arc(TM) B570 Graphics", Cores: 6, Sockets: 1, VRAM: 10, RAM: 16}
+	for now, want := range map[string]string{"low": "medium", "ultra": "medium", "default": "medium", "medium": "medium", "high": "high"} {
+		for p := range profiles {
+			if out, _ := editINI(list+"global_illumination_quality = "+now+"\n", settingsFor(p, true, nvidia, arc, "")); !strings.Contains(out, "= "+want+"\n") {
+				t.Error(p, now, out)
+			}
+		}
+	}
+	for _, c := range []struct {
+		vram float64
+		p    int
+		want string
+	}{{10, 0, "1 level down"}, {10, 1, "2 levels down"}, {10, 3, "2 levels down"}, {8, 0, "2 levels down"}, {12, 1, "1 level down"}} {
+		arc.VRAM = c.vram
+		if m := settingsFor(c.p, true, nvidia, arc, ""); m["texture_detail"] != c.want {
+			t.Error(c, m["texture_detail"])
+		}
 	}
 }

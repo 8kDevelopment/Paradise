@@ -36,6 +36,9 @@ func (h Hardware) oldArc(build int) bool {
 // strictMath is all bits of the engine's pass mask but 256, 512 and 16384. An engine ignores bits it does not know.
 const strictMath = "4294950143"
 
+// overlapEnv changes no shader, unlike the rest of arcEnv.
+const overlapEnv = "LARP_DISPATCH_OVERLAP"
+
 var battlemageRe = regexp.MustCompile(`(?i)\bB(5[0-9]0|[56]0)\b`)
 
 // arcEnv are the engine's switches for an Arc card. They change its shaders, so the game and the shader build
@@ -52,6 +55,7 @@ func arcEnv(h Hardware) map[string]string {
 	}
 	if battlemageRe.MatchString(h.GPU) { // the owner of a B570 reports that these two remove colored speckles
 		m["LARP_COHERENT_VIEWS"], m["LARP_BVH_FENCES"] = "1", "1"
+		m[overlapEnv] = "0" // the game's light passes one after another, as Battlemage Unified runs them
 	}
 	return m
 }
@@ -71,7 +75,9 @@ func shaderID(vodka string, h Hardware) string {
 	if err != nil {
 		return ""
 	}
-	return fmt.Sprintf("%s %d %d %d", filepath.Base(vodka), st.Size(), st.ModTime().Unix(), len(arcEnv(h)))
+	e := arcEnv(h)
+	delete(e, overlapEnv)
+	return fmt.Sprintf("%s %d %d %d", filepath.Base(vodka), st.Size(), st.ModTime().Unix(), len(e))
 }
 
 // lowPageFile is true when Windows has little more memory to give than the PC's own and cannot make more:

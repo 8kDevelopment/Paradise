@@ -41,6 +41,10 @@ func editINI(src string, want map[string]string) (out string, changed int) {
 			v, now = soft, strings.ToLower(strings.TrimSpace(now))
 			w = w && (now == "" || now == "default" || now == "low")
 		}
+		if safe, is := strings.CutPrefix(v, "~"); is { // also where the choice breaks the picture on the card
+			v, now = safe, strings.ToLower(strings.TrimSpace(now))
+			w = w && (now == "" || now == "default" || now == "low" || now == "ultra")
+		}
 		if ours, is := strings.CutPrefix(v, "!"); is { // given back to the game
 			w, v = w && strings.EqualFold(strings.TrimSpace(now), ours), "default"
 		}

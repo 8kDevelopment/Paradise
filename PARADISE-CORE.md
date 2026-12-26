@@ -3,7 +3,22 @@
 Paradise Core is the engine that `Paradise.exe` starts. Its file is named `vodka.exe`, because mods look for that name.
 It is based on the GPL-3.0 engine VODKA 0.9.2. See `NOTICE.txt` in each download for the credits.
 
-## 0.9.2, version 13 (prepared, not built yet)
+## 0.9.2, version 14 TEST
+### Added
+- Intel Arc: Global Illumination and other settings are kept where they work. Choices known to break the picture are left out of the F10 menu
+- Intel Arc: the light is rebuilt once after the city loads, for presets that start with some shadows off
+### Fixed
+- Arc B570 and B580: light in a part of the screen only, with darkness around it, and a white or far too bright picture. The card used only a quarter of some of the game's lists
+- Arc B570 and B580: the game's light passes run one after another
+- Intel Arc: a rule against hangs in ray tracing
+- Changing settings quickly causes one picture reset, not many
+### Changed
+- Built with full optimization
+- Comes with Paradise 1.20.0, the only launcher
+
+The Arc fixes come from or were checked against Battlemage Unified 0.7.0.
+
+## 0.9.2, version 13 (source only, became version 14)
 ### Changed
 - Full optimization for the engine build, the same kind the original engine's releases use
 

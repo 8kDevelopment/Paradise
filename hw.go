@@ -304,8 +304,8 @@ func settingsFor(p int, frameGen bool, brand int, h Hardware, vodka string) map[
 		if m["texture_detail"] == "full" {
 			m["texture_detail"] = "1 level down"
 		}
-		if isArc(h) { // low lets the light flash there
-			m["global_illumination_quality"] = "?medium"
+		if isArc(h) && h.VRAM > 0 && (h.VRAM < 9 || h.VRAM < 11 && (p == 1 || p == 3)) {
+			m["texture_detail"] = "2 levels down" // full video memory makes the game stop for seconds
 		}
 		if p == 1 || p == 3 { // Highest FPS and Low delay: the setting that gains the most on Arc
 			m["upscaler_mode"] = "performance"
@@ -333,6 +333,9 @@ func settingsFor(p int, frameGen bool, brand int, h Hardware, vodka string) map[
 		for k, v := range lightWorld {
 			m[k] = v
 		}
+	}
+	if isArc(h) { // low lets the light flash there, and ultra breaks it up
+		m["global_illumination_quality"], m["directional_shadow_quality"] = "~medium", "?medium"
 	}
 	m["frame_generation"] = "off"
 	if frameGen && profiles[p].FrameGen {

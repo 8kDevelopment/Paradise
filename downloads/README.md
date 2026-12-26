@@ -4,7 +4,9 @@
 
 | File | What it is |
 |---|---|
-| [Paradise-1.19.0.zip](paradise/Paradise-1.19.0.zip) | **Newest version** |
+| [Paradise-1.20.0.zip](paradise/Paradise-1.20.0.zip) | **Newest version** |
+| [Paradise-1.20.0-source.zip](paradise/Paradise-1.20.0-source.zip) | Its source code |
+| [Paradise-1.19.0.zip](paradise/Paradise-1.19.0.zip) | Older version |
 | [Paradise-1.19.0-source.zip](paradise/Paradise-1.19.0-source.zip) | Its source code |
 | [Paradise-1.18.0.zip](paradise/Paradise-1.18.0.zip) | Older version |
 | [Paradise-1.13.1.zip](paradise/Paradise-1.13.1.zip) | Older version |
@@ -18,7 +20,9 @@ The zips of the other versions were not kept. What they changed is in [CHANGELOG
 |---|---|
 | [Paradise-Core-0.9.2-v8.zip](paradise-core/Paradise-Core-0.9.2-v8.zip) | Normal version. It still has the old second launcher in it: open `Paradise.exe` |
 | [Paradise-Core-0.9.2-v8-source.zip](paradise-core/Paradise-Core-0.9.2-v8-source.zip) | Source of the version 8 changes |
-| [Paradise-Core-0.9.2-v12.1-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v12.1-Arc-TEST.zip) | Test version for Intel Arc. Not confirmed on an Arc card yet |
+| [Paradise-Core-0.9.2-v14-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v14-Arc-TEST.zip) | **Newest test version for Intel Arc.** Not confirmed on an Arc card yet |
+| [Paradise-Engine-v14-source.zip](paradise-core/Paradise-Engine-v14-source.zip) | Its full engine source |
+| [Paradise-Core-0.9.2-v12.1-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v12.1-Arc-TEST.zip) | Older test version for Intel Arc. Not confirmed on an Arc card yet |
 | [Paradise-Engine-v13-source.zip](paradise-core/Paradise-Engine-v13-source.zip) | Full engine source, version 13. Not built yet |
 | [Paradise-Launcher-source.zip](paradise-core/Paradise-Launcher-source.zip) | Source of the old second launcher, kept as a record |
 
