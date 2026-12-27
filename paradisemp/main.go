@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const version = "0.4.1"
+const version = "0.5.0"
 
 //go:embed ui brand.json feed.example.json
 var files embed.FS
@@ -366,6 +366,10 @@ func (a *App) play(w http.ResponseWriter, r *http.Request) {
 		fail(w, msg)
 		return
 	}
+	if n := a.servers.buildAt(q.Address); n > 0 && set.info.Stuck && set.info.Build != n {
+		fail(w, set.info.differs(n, set.Engine))
+		return
+	}
 	auto, err := a.choose(server)
 	if err != nil {
 		log.Print("join file: ", err)
@@ -544,6 +548,10 @@ func newApp(dir string) (*App, error) {
 	}
 	a.local, _ = os.UserCacheDir() // %LocalAppData% on Windows
 	a.servers = newHost(filepath.Join(a.local, "ParadiseMP"))
+	a.servers.mod = func() (ModInfo, string) {
+		s := a.setup()
+		return s.info, s.Engine
+	}
 	if exe, err := os.Executable(); err == nil {
 		a.here = filepath.Dir(exe)
 		if b, err := os.ReadFile(filepath.Join(filepath.Dir(exe), "paradise.json")); err == nil {

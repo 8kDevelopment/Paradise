@@ -148,7 +148,9 @@ IF SOMETHING GOES WRONG
 - "The game file is wrong": Choose game_scarlett_master.exe in Settings, Files
 - Low FPS: Highest FPS preset, and a lower resolution in Settings, Graphics
 - Game closes while loading: Close other programs. Use fewer mods. Press Check in System, Tools
-- Light or colors are broken on Intel Arc: Version 14 TEST of the engine, then press Build shaders once
+- yours is build ... or HTTP 451 when you join a server: Your FasterMP mod is too old and can no longer update itself. Close the game, open the FasterMP launcher from fastermp.app (https://fastermp.app/download), choose the engine folder you play with and install again. ParadiseMP 0.5.0 warns you before you join
+- Server console: took longer than 500 ms: stopped: The PC is too busy with the game. Stop the server, update to ParadiseMP 0.5.0 and start it again. If it stays, choose a frame limit in Paradise
+- Light or colors are broken on Intel Arc: Press Play in Paradise 1.23.0 or newer and press Yes when it offers Paradise Core for Intel Arc. Then press Build shaders once
 - F8 does nothing: Load mods is off, or the two mod files are in the wrong folder
 - A server refuses you: Your FasterMP has another version than the server
 - A new version is worse: System, Updates, DOWNGRADE
@@ -162,7 +164,7 @@ For ParadiseMP, also send %AppData%\ParadiseMP\launcher.log.
 NOT TESTED YET
 
 - ParadiseMP opens on Windows and finds all four parts. Joining a real server through it has not been confirmed yet.
-- The Host page passed its tests on Windows with a stand-in server. It has not been confirmed with the real FasterMP server yet, and neither has the Database tab.
+- The Host page has started and run a real FasterMP server on Windows. The Database tab has not been confirmed with a real server yet.
 - Engine version 14 for Intel Arc has not been confirmed on an Arc card yet.
 
 This is a fan project. It is not connected to Rockstar Games or Take-Two.

@@ -51,7 +51,8 @@ type Host struct {
 	runs map[string]*run
 	vers map[string]string // answers of --version
 	able map[string]Abilities
-	stop time.Duration // how long a server may take to end by itself
+	mod  func() (ModInfo, string) // the mod of the player on this PC and the folder of the engine
+	stop time.Duration            // how long a server may take to end by itself
 }
 
 func newHost(dir string) *Host {
@@ -87,6 +88,7 @@ type run struct {
 	port     int
 	invite   string
 	pin      string
+	build    int // the only FasterMP build it lets in, from its own console. 0: not known, or it takes others too
 }
 
 func (r *run) add(kind, text string) { // r.mu is held
@@ -104,6 +106,12 @@ func (r *run) add(kind, text string) { // r.mu is held
 		}
 		if m := pinFind.FindStringSubmatch(text); m != nil {
 			r.pin = strings.ToLower(m[1])
+		}
+		if strings.Contains(text, " builds: ") {
+			r.build = number(runsRE, text)
+		}
+		if readyRE.MatchString(text) { // also after the server updated itself and started again
+			go quicken(r.cmd.Process.Pid)
 		}
 	}
 }
@@ -231,6 +239,7 @@ func (h *Host) start(id string) error {
 		return fmt.Errorf("The server couldn't start: %w", err)
 	}
 	tie(cmd.Process)
+	ease(cmd.Process.Pid)
 	h.runs[id] = r
 	go func() {
 		err := cmd.Wait()
@@ -298,9 +307,21 @@ func (h *Host) end(id string) error {
 	r.stopping = true
 	r.add("note", "Stopping…")
 	r.mu.Unlock()
-	if err := interrupt(r.cmd.Process); err != nil {
+	for i := 1; ; i++ { // a server that has only just started may not listen yet
+		err := interrupt(r.cmd.Process)
+		if err == nil {
+			break
+		}
 		log.Print("stop: ", err)
-		r.cmd.Process.Kill()
+		if i == 5 {
+			r.cmd.Process.Kill()
+			break
+		}
+		select {
+		case <-r.ended:
+			return nil
+		case <-time.After(300 * time.Millisecond):
+		}
 	}
 	select {
 	case <-r.ended:
@@ -1052,7 +1073,7 @@ func (h *Host) detail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := map[string]any{"id": id, "state": h.state(id), "settings": readSettings(t), "resources": h.resources(id), "backups": h.backupList(id),
-		"folder": h.folder(id), "icon": int64(0), "newer": false, "invite": "", "fingerprint": "", "started": int64(0)}
+		"folder": h.folder(id), "icon": int64(0), "newer": false, "invite": "", "fingerprint": "", "started": int64(0), "build": 0, "differs": ""}
 	if st, err := os.Stat(filepath.Join(h.folder(id), "icon.png")); err == nil && t.raw("list", "icon") != "" {
 		d["icon"] = st.ModTime().UnixMilli()
 	}
@@ -1064,10 +1085,15 @@ func (h *Host) detail(w http.ResponseWriter, r *http.Request) {
 	if run := h.get(id); run != nil {
 		run.mu.Lock()
 		d["invite"], d["fingerprint"] = run.invite, run.pin
+		build := 0
 		if run.alive {
-			d["started"] = run.started.Unix()
+			d["started"], build = run.started.Unix(), run.build
 		}
 		run.mu.Unlock()
+		if d["build"] = build; build > 0 && h.mod != nil {
+			m, engine := h.mod()
+			d["differs"] = m.differs(build, engine)
+		}
 	}
 	reply(w, d)
 }
@@ -1075,14 +1101,17 @@ func (h *Host) detail(w http.ResponseWriter, r *http.Request) {
 func (h *Host) console(w http.ResponseWriter, r *http.Request) {
 	after, _ := strconv.Atoi(r.URL.Query().Get("after"))
 	id := r.URL.Query().Get("id")
-	out, part, invite, pin := []line{}, "", "", ""
+	out, part, invite, pin, build := []line{}, "", "", "", 0
 	if run := h.get(id); run != nil {
 		run.mu.Lock()
 		i := sort.Search(len(run.lines), func(i int) bool { return run.lines[i].N > after })
 		out, part, invite, pin = append(out, run.lines[i:]...), tidy(run.part), run.invite, run.pin
+		if run.alive {
+			build = run.build
+		}
 		run.mu.Unlock()
 	}
-	reply(w, map[string]any{"lines": out, "part": part, "state": h.state(id), "invite": invite, "fingerprint": pin})
+	reply(w, map[string]any{"lines": out, "part": part, "state": h.state(id), "invite": invite, "fingerprint": pin, "build": build})
 }
 
 func (h *Host) make(w http.ResponseWriter, r *http.Request) {

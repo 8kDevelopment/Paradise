@@ -187,3 +187,65 @@ func TestTranslationsFit(t *testing.T) {
 	}
 	setLang("en")
 }
+
+func TestOwnArc(t *testing.T) {
+	i := 0
+	for versions[i].ID != ownArc {
+		i++
+	}
+	v, root := versions[i], filepath.Join(t.TempDir(), "versions")
+	list, base := "https://api.github.com/repos/"+v.Repo+"/releases?per_page=100", "https://github.com/"+v.Repo+"/releases/download/"
+	pinned := base + arcTag + "/Paradise-Core-Arc-TEST.zip"
+	serve(map[string][]byte{})
+	if u, s := arcRelease(v.Repo); u != pinned || s != arcSHA {
+		t.Fatal("no fallback", u, s)
+	}
+	z := mkzip(map[string][]byte{"Paradise-Core-Arc/vodka.exe": []byte("new"), "Paradise-Core-Arc/Paradise.exe": []byte("old launcher"), "Paradise-Core-Arc/shader-replace/a": nil})
+	sum := fmt.Sprintf("%x", sha256.Sum256(z))
+	rel := func(tag, name, sha string, draft bool) string {
+		return fmt.Sprintf(`{"tag_name":%q,"draft":%v,"prerelease":true,"assets":[{"name":%q,"digest":"sha256:%s","browser_download_url":"https://evil/x"}]}`, tag, draft, name, sha)
+	}
+	files := map[string][]byte{base + "core-0.9.2-v15.1/Paradise-Core-Arc.zip": z}
+	set := func(r ...string) { files[list] = []byte("[" + strings.Join(r, ",") + "]") }
+	serve(files)
+	set(rel("core-0.9.2-v8", "Paradise-Core.zip", sum, false), rel("core-0.9.2-v12.1", "Paradise-Core-Arc-TEST.zip", sum, false), rel("core-0.9.2-v16", "Paradise-Core.zip", sum, false),
+		rel("core-0.9.2-v17", "Paradise-Core-Arc.zip", sum, true), rel("core-0.9.2-v18", "Paradise-Core-Arc.zip", "", false), rel("v99.0.0", "Paradise-Core-Arc.zip", sum, false))
+	if u, _ := arcRelease(v.Repo); u != pinned {
+		t.Fatal("wrong release", u)
+	}
+	set(rel("core-0.9.2-v15.1", "Paradise-Core-Arc.zip", sum, false), rel("core-0.9.2-v15", "Paradise-Core-Arc.zip", sum, false))
+	p, err := getVersion(root, v)
+	if err != nil || !isFile(p) || isFile(filepath.Join(filepath.Dir(p), "Paradise.exe")) || !isFile(filepath.Join(filepath.Dir(p), "shader-replace", "a")) {
+		t.Fatal(p, err)
+	}
+	arc := Hardware{GPU: "Intel(R) Arc(TM) B570 Graphics"}
+	if needsArc(arc, p) || !needsArc(arc, filepath.Join(root, "x", "vodka.exe")) {
+		t.Fatal("asks again after the switch")
+	}
+	files[base+"core-0.9.2-v15.1/Paradise-Core-Arc.zip"] = append([]byte{0}, z...)
+	if _, err := getVersion(root, v); err == nil || !isFile(p) {
+		t.Fatal("bad download used")
+	}
+}
+
+// TestLiveArc gets the real engine from GitHub. Set LIVEARC=1 to run it.
+func TestLiveArc(t *testing.T) {
+	if os.Getenv("LIVEARC") == "" {
+		t.Skip()
+	}
+	fetch = linuxCurl
+	root := t.TempDir()
+	p, err := getVersion(root, version{ID: ownArc, Repo: "8kDevelopment/Paradise"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(root, "plain", "vodka.exe") // the same engine outside of the versions folder, so its contents decide
+	os.MkdirAll(filepath.Dir(other), 0o755)
+	b, _ := os.ReadFile(p)
+	os.WriteFile(other, b, 0o644)
+	es, _ := os.ReadDir(filepath.Dir(p))
+	t.Log(p, len(b), isCore(p), arcReady(other), es)
+	if !isCore(p) || !arcReady(other) || isFile(filepath.Join(filepath.Dir(p), "Paradise.exe")) {
+		t.Fatal("not the Arc engine")
+	}
+}

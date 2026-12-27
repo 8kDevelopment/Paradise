@@ -37,7 +37,7 @@ var arcMemo struct {
 
 // arcReady tells whether an engine has the corrections for Intel Arc: the names of two of their switches are in it.
 func arcReady(vodka string) bool {
-	if vodkaID(vodka) == "vodka-arc" {
+	if vodkaID(vodka) == ownArc || strings.Contains(strings.ToLower(strings.ReplaceAll(vodka, "\\", "/")), "/versions/"+oldArcID+"/") {
 		return true
 	}
 	st, err := os.Stat(vodka)

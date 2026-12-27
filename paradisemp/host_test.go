@@ -46,6 +46,8 @@ func standIn() {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt)
 	os.WriteFile("saved.txt", []byte("on"), 0o644)
+	fmt.Println("12:00:00 builds: same_build=true: only FasterMP build 212 gets in, a game on another build changes to it by itself")
+	fmt.Println("12:00:00 resources: 47 started in 1.0 s on 8 threads")
 	fmt.Print("\x1b[32mlistening\x1b[0m on UDP\r\ncertificate fingerprint: " + strings.Repeat("0aF9", 16) + "\n")
 	in := make(chan string)
 	go func() {

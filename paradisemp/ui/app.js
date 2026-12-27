@@ -58,12 +58,14 @@ function drawSetup() {
     ['Paradise', s.paradise, 'Put Paradise.exe beside ParadiseMP.exe'],
     ['Engine', s.engine, 'Choose it in Paradise, on the Files tab'],
     ['Game', s.game, 'Choose it in Paradise, on the Files tab'],
-    ['Multiplayer mod', s.mod && s.mods_on, s.mod ? 'Mods are switched off in Paradise' : 'Put sixm.dll and sixm_host.dll in the mods folder'],
+    ['Multiplayer mod' + (s.mod_build ? ' (build ' + s.mod_build + ')' : ''), s.mod && s.mods_on && !s.mod_old, !s.mod ? 'Put sixm.dll and sixm_host.dll in the mods folder' : !s.mods_on ? 'Mods are switched off in Paradise' : 'Too old to update itself. See below'],
   ].map(([name, ok, fix]) => {
     const li = el('li', ok ? 'ok' : 'bad', (ok ? '\u2713 ' : '\u2717 ') + name);
     if (!ok) li.append(el('small', '', fix));
     return li;
   }));
+  $('#modold').hidden = !!S.settings.custom || !s.mod_old;
+  $('#modold').textContent = s.mod_old || '';
   $('#paradise').disabled = !s.paradise;
   $('#where').textContent = [s.paradise && 'Paradise: ' + s.paradise, s.engine && 'Engine: ' + s.engine].filter(Boolean).join('\n');
 }

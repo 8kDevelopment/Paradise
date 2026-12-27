@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 1.23.0
+
+### What changed
+- Intel Arc: Paradise now gets our own Paradise Core for Intel Arc. When the engine in use has no Arc corrections, press Yes once and Paradise downloads it, checks it and switches to it
+- It finds the newest Arc engine by itself, so a new engine does not need a new launcher
+- Build shaders also offers the right engine first, so shaders are not built for the wrong one
+- Paradise no longer suggests an engine without Arc corrections when you already use one that has them
+- If the download fails, the next Play offers it again
+
 ## 1.22.0
 
 ### What changed

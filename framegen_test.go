@@ -72,7 +72,7 @@ func TestFrameGen(t *testing.T) {
 	if m := chooseGen(settingsFor(0, true, nvidia, rtx, ""), o, rtx, ""); m["frame_generator"] != "dlss" || m["frame_generation"] != "2x" {
 		t.Fatal(m)
 	}
-	if !needsArc(h, `D:\x\vodka.exe`) || needsArc(h, `C:\p\versions\vodka-arc\vodka.exe`) || needsArc(rtx, "") {
+	if !needsArc(h, `D:\x\vodka.exe`) || needsArc(h, `C:\p\versions\vodka-arc\vodka.exe`) || needsArc(h, `C:\p\versions\paradise-arc\vodka.exe`) || needsArc(rtx, "") {
 		t.Fatal("needsArc")
 	}
 	if components(nvidia, h, map[string]string{"frame_generation": "off"}) != "D3D12,XeSS,SDL3" {

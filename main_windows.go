@@ -172,7 +172,7 @@ func suggestCore() {
 		return
 	}
 	p := offerCore(app.Vodka, filepath.Dir(self), noCore, os.Getenv("APPDATA"), os.TempDir())
-	if p == "" || app.Busy != "" {
+	if p == "" || app.Busy != "" || app.Vodka != "" && needsArc(hw, p) && !needsArc(hw, app.Vodka) { // not away from an engine with Arc support
 		return
 	}
 	if app.Vodka != "" && !ask("Play with Paradise Core?\n\nIt runs the game on its own, so you no longer need this one:\n"+app.Vodka+"\n\nParadise Core is here:\n"+p+"\n\nYour saves and settings stay, and your old folder is not changed.") {
@@ -984,7 +984,7 @@ func useStory(s storySave) {
 
 func downloadVersion(i int) {
 	v := versions[i]
-	if !ask("Download " + v.Name + "?\n\nIt comes from git.gtahub.st/" + v.Repo + " and is checked against its published checksum. It is kept apart from the VODKA you have now.") {
+	if !ask("Download " + v.Name + "?\n\nIt comes from " + v.from() + " and is checked against its published checksum. It is kept apart from the VODKA you have now.") {
 		return
 	}
 	fetchVersion(i)
@@ -1028,7 +1028,7 @@ func useVersion(i int) {
 	switch versions[i].ID {
 	case "vodka-rdna":
 		app.Brand = amd
-	case "vodka-arc":
+	case ownArc:
 		app.Brand = intel
 	default:
 		app.Brand = nvidia
@@ -1386,14 +1386,14 @@ func offerArc() bool {
 	if askedArc || !needsArc(hw, app.Vodka) {
 		return false
 	}
-	i := slices.IndexFunc(versions, func(v version) bool { return v.ID == "vodka-arc" })
+	i := slices.IndexFunc(versions, func(v version) bool { return v.ID == ownArc })
 	askedArc = true
-	if !ask("You have Intel Arc graphics. The engine you chose has no corrections for them, and players report crashes in the city, speckled colors and dark blocks.\n\nSwitch to the Intel Arc engine instead? It is a community version from git.gtahub.st/" + versions[i].Repo + ", checked against its published checksum. The engine you have now is kept.") {
+	if !ask("You have Intel Arc graphics, and the engine you use now has no corrections for them. Without them the game can crash in the city and show speckled colors and dark blocks.\n\nGet Paradise Core for Intel Arc? It is our own engine with the corrections in it, about 33 MB from " + versions[i].from() + ", and Paradise checks the download. It is still a test.\n\nThe engine you have now, your saves and your settings stay.") {
 		return false
 	}
 	if app.Built[i] != "" {
 		useVersion(i)
-		app.Status = "Now using the Intel Arc engine. Press Build shaders, let it finish, then press Play."
+		app.Status = "Now using Paradise Core for Intel Arc. Press Build shaders, let it finish, then press Play."
 		save()
 		return true
 	}
@@ -1470,7 +1470,7 @@ func arcShaders() bool {
 var plainShaders bool
 
 func shaders() {
-	if missingFiles(shaders) {
+	if offerArc() || missingFiles(shaders) { // first the right engine: shaders fit one engine only
 		return
 	}
 	useArcEnv(hw)
@@ -1599,6 +1599,9 @@ func finished(r result) {
 			shell("open", "notepad.exe", syscall.EscapeArg(viseLog()), "")
 		}
 	case r.err != nil && r.kind != "nvidia":
+		if r.kind == "version" && arcWanted { // the next Play offers it again
+			askedArc, arcWanted = false, false
+		}
 		fail("Not done: " + strings.TrimSuffix(r.err.Error(), ".") + ".")
 	case r.kind == "transfer":
 		s := r.data.(Source)
@@ -1701,10 +1704,10 @@ func finished(r result) {
 		}
 		refreshVersions()
 		app.Status = versions[i].Name + " is ready. Press Use to switch to it."
-		if arcWanted && versions[i].ID == "vodka-arc" && app.Built[i] != "" {
+		if arcWanted && versions[i].ID == ownArc && app.Built[i] != "" {
 			arcWanted = false
 			useVersion(i)
-			app.Status = "Now using the Intel Arc engine. Press Build shaders, let it finish, then press Play."
+			app.Status = "Now using Paradise Core for Intel Arc. Press Build shaders, let it finish, then press Play."
 			save()
 			return
 		}

@@ -4,7 +4,9 @@
 
 | File | What it is |
 |---|---|
-| [Paradise-1.22.0.zip](paradise/Paradise-1.22.0.zip) | **Newest version** |
+| [Paradise-1.23.0.zip](paradise/Paradise-1.23.0.zip) | **Newest version** |
+| [Paradise-1.23.0-source.zip](paradise/Paradise-1.23.0-source.zip) | Its source code |
+| [Paradise-1.22.0.zip](paradise/Paradise-1.22.0.zip) | Older version |
 | [Paradise-1.22.0-source.zip](paradise/Paradise-1.22.0-source.zip) | Its source code |
 | [Paradise-1.21.0.zip](paradise/Paradise-1.21.0.zip) | Older version |
 | [Paradise-1.21.0-source.zip](paradise/Paradise-1.21.0-source.zip) | Its source code |
@@ -22,7 +24,9 @@ The zips of the other versions were not kept. What they changed is in [CHANGELOG
 
 | File | What it is |
 |---|---|
-| [ParadiseMP-0.4.1.zip](paradisemp/ParadiseMP-0.4.1.zip) | **Newest version**, with Paradise 1.22.0 in it |
+| [ParadiseMP-0.5.0.zip](paradisemp/ParadiseMP-0.5.0.zip) | **Newest version**, with Paradise 1.23.0 in it |
+| [ParadiseMP-0.5.0-source.zip](paradisemp/ParadiseMP-0.5.0-source.zip) | Its source code |
+| [ParadiseMP-0.4.1.zip](paradisemp/ParadiseMP-0.4.1.zip) | Older version |
 | [ParadiseMP-0.4.1-source.zip](paradisemp/ParadiseMP-0.4.1-source.zip) | Its source code |
 | [ParadiseMP-0.4.0.zip](paradisemp/ParadiseMP-0.4.0.zip) | Older version |
 | [ParadiseMP-0.4.0-source.zip](paradisemp/ParadiseMP-0.4.0-source.zip) | Its source code |

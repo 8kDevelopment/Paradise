@@ -40,6 +40,9 @@ type Setup struct {
 	Game     bool   `json:"game"`     // the game file is chosen in Paradise
 	Mod      bool   `json:"mod"`      // the multiplayer mod is in the engine's mods folder
 	ModsOn   bool   `json:"mods_on"`  // mods are not switched off in Paradise
+	ModOld   string `json:"mod_old"`  // why the mod has to be installed again, or ""
+	ModBuild int    `json:"mod_build"`
+	info     ModInfo
 }
 
 func (a *App) setup() Setup {
@@ -62,6 +65,10 @@ func (a *App) setup() Setup {
 			mods = m
 		}
 		s.Mod = isFile(filepath.Join(mods, "sixm.dll")) && isFile(filepath.Join(mods, "sixm_host.dll"))
+		if s.Mod {
+			s.info = readMod(mods)
+			s.ModBuild, s.ModOld = s.info.Build, s.info.old(s.Engine)
+		}
 	}
 	if s.Paradise = firstFile(look...); s.Paradise == "" {
 		s.Paradise = storedParadise(filepath.Join(a.local, "Paradise", "launcher"))

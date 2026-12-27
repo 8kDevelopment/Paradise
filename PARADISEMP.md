@@ -2,6 +2,14 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.5.0
+### What changed
+- Warns you when your FasterMP mod is too old to update itself ("yours is build 197", "HTTP 451"), and says how to fix it
+- Compares your game with your own server: the Host page and Play here tell you when the builds don't fit
+- Your server gets processor time before the game once it has loaded, so scripts such as chat and races should no longer be stopped while you play on the same PC
+- Stopping a server right after it started lets it close properly
+- Comes with Paradise 1.23.0, which gets our own engine for Intel Arc
+
 ## 0.4.1
 ### Changed
 - Comes with Paradise 1.22.0, which saves a crash report when the game crashes

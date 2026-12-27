@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"archive/zip"
@@ -617,14 +618,79 @@ func (s storySave) get(cache, local string) (string, error) {
 type version struct{ ID, Name, Line, Repo string }
 
 // canBuild is false where the source alone does not give a proven working copy.
-func (v version) canBuild() bool { return v.ID != "vodka-gtx" && v.ID != "vodka-arc" }
+func (v version) canBuild() bool { return v.ID != "vodka-gtx" && v.ID != ownArc }
+
+// from names the place a version is downloaded from.
+func (v version) from() string {
+	if v.ID == ownArc {
+		return "github.com/" + v.Repo
+	}
+	return "git.gtahub.st/" + v.Repo
+}
 
 var versions = []version{
 	{"vodka", "VODKA 0.9.2", "NVIDIA RTX. The last official version.", "github/git.vodka.build--skuza--vodka"},
 	{"vodka-rdna", "VODKA-RDNA", "AMD Radeon RX 6000 or newer. Community version.", "VGLALALA/vodka-rdna"},
 	{"vodka-gtx", "PascalVODKA", "NVIDIA GTX 10 series, 6 GB or more. Community version.", "CheatoOfficial/pascalvodka"},
-	{"vodka-arc", "VODKA for Intel Arc", "Intel Arc. Community version, tested by its maker on built-in Arc B390 only.", "Soematra/vodka-arcg3"},
+	{ownArc, "Paradise Core for Intel Arc", "Intel Arc. Our own engine with the Arc corrections. Still a test.", "8kDevelopment/Paradise"},
 	{"vodka-continued", "VODKA Continued", "NVIDIA RTX. A community continuation of VODKA.", "ClemEsBot1/vodka-continued"},
+}
+
+// ownArc is Paradise Core with the corrections for Intel Arc. oldArcID is the community engine that
+// Paradise up to 1.22.0 downloaded. It has corrections too, so players who have it can go on with it.
+const (
+	ownArc   = "paradise-arc"
+	oldArcID = "vodka-arc"
+)
+
+// The Arc engine that was the newest when this Paradise was made, for when GitHub's list cannot be read.
+const (
+	arcTag = "core-0.9.2-v14"
+	arcSHA = "28ead4901a0a129cb4ee920ad09a635080d163087d443da1787445061f73a808"
+)
+
+var coreTagRe = regexp.MustCompile(`^core-(\d{1,4}\.\d{1,4}\.\d{1,4})-v(\d{1,4})(?:\.(\d{1,4}))?$`)
+
+// arcRelease finds the newest Paradise Core for Intel Arc: its address and SHA-256.
+func arcRelease(repo string) (url, sha string) {
+	at := func(tag, name string) string {
+		return "https://github.com/" + repo + "/releases/download/" + tag + "/" + name
+	}
+	url, sha = at(arcTag, "Paradise-Core-Arc-TEST.zip"), arcSHA
+	b, err := fetchBytes("https://api.github.com/repos/"+repo+"/releases?per_page=100", 8<<20)
+	var in []release
+	if err != nil || json.Unmarshal(b, &in) != nil {
+		return
+	}
+	// The number of a release as one that newer can compare: core-0.9.2-v12.1 is 902.12.1.
+	num := func(tag string) string {
+		m := coreTagRe.FindStringSubmatch(tag)
+		if m == nil {
+			return ""
+		}
+		p, n := strings.Split(m[1], "."), 0
+		for _, x := range p {
+			k, _ := strconv.Atoi(x)
+			n = n*100 + k
+		}
+		if m[3] == "" {
+			m[3] = "0"
+		}
+		return fmt.Sprintf("%d.%s.%s", n, m[2], m[3])
+	}
+	best := num(arcTag)
+	for _, r := range in {
+		n := num(r.Tag)
+		if r.Draft || n == "" || !newer(n, best) {
+			continue
+		}
+		for _, a := range r.Assets {
+			if strings.HasPrefix(a.Name, "Paradise-Core-Arc") && strings.HasSuffix(a.Name, ".zip") && segRe.MatchString(a.Name) && a.sha() != "" {
+				best, url, sha = n, at(r.Tag, a.Name), a.sha()
+			}
+		}
+	}
+	return
 }
 
 const forge = "https://git.gtahub.st/"
@@ -644,6 +710,10 @@ func versionExe(root, id string) string {
 }
 
 func getVersion(root string, v version) (string, error) {
+	if v.ID == ownArc {
+		url, sha := arcRelease(v.Repo)
+		return putVersion(root, v.ID, url, sha)
+	}
 	api := forge + "api/v1/repos/"
 	if v.ID == "vodka-gtx" {
 		api = "https://api.github.com/repos/"
@@ -679,20 +749,33 @@ func getVersion(root string, v version) (string, error) {
 	if sha == "" {
 		return "", errors.New("the checksum for this version is missing, so it was not downloaded")
 	}
+	return putVersion(root, v.ID, z.URL, sha)
+}
+
+// putVersion downloads a version's zip, checks it and puts it in place.
+func putVersion(root, id, url, sha string) (string, error) {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return "", err
 	}
-	zp, stage := filepath.Join(root, v.ID+".zip"), filepath.Join(root, v.ID+".new")
+	zp, stage := filepath.Join(root, id+".zip"), filepath.Join(root, id+".new")
 	defer os.Remove(zp)
 	defer os.RemoveAll(stage)
 	os.RemoveAll(stage)
-	if err := fetchChecked(z.URL, zp, sha, 2<<30); err != nil {
+	if err := fetchChecked(url, zp, sha, 2<<30); err != nil {
 		return "", err
 	}
 	if err := unzipTo(zp, stage, 6<<30); err != nil {
 		return "", err
 	}
-	return swapVersion(root, v.ID, stage)
+	if id == ownArc { // the zip has a launcher of its own. The Paradise that runs now is the only one needed
+		filepath.WalkDir(stage, func(p string, d os.DirEntry, e error) error {
+			if e == nil && d.Type().IsRegular() && strings.EqualFold(d.Name(), "Paradise.exe") {
+				os.Remove(p)
+			}
+			return nil
+		})
+	}
+	return swapVersion(root, id, stage)
 }
 
 // swapVersion puts a new version in place and carries saves, mods and caches over.

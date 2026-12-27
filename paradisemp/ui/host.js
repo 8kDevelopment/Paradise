@@ -167,7 +167,7 @@ function drawServer() {
     tabs.append(b);
   }
   const body = box('body');
-  $('#panel').replaceChildren(head, facts, d.newer ? box('note row', el('span', '', 'A newer server program is ready for this server.'), btn('Update', 'quiet', async () => { await hostDo('update'); toast('Updated'); await hostOpen(); })) : '', tabs, body);
+  $('#panel').replaceChildren(head, facts, d.differs ? el('p', 'note', d.differs) : '', d.newer ? box('note row', el('span', '', 'A newer server program is ready for this server.'), btn('Update', 'quiet', async () => { await hostDo('update'); toast('Updated'); await hostOpen(); })) : '', tabs, body);
   ({console: tabConsole, resources: tabResources, database: tabDatabase, listing: tabListing, settings: tabSettings, backups: tabBackups, files: tabFiles})[H.tab](body, d);
 }
 
@@ -222,8 +222,8 @@ async function poll() {
     if (r.part) out.append(el('div', 'part', r.part));
     if (low) out.scrollTop = out.scrollHeight;
   }
-  if (r.state !== H.d.state || r.invite !== H.d.invite) {
-    if (H.tab === 'listing' || H.tab === 'database' || H.tab === 'settings') { H.d.state = r.state; H.d.invite = r.invite; return hostList(); } // keep what is being typed
+  if (r.state !== H.d.state || r.invite !== H.d.invite || r.build !== H.d.build) {
+    if (H.tab === 'listing' || H.tab === 'database' || H.tab === 'settings') { H.d.state = r.state; H.d.invite = r.invite; H.d.build = r.build; return hostList(); } // keep what is being typed
     const typed = $('.body form input')?.value, had = document.activeElement?.closest?.('.body form');
     await hostOpen();
     if (typed && $('.body form input')) $('.body form input').value = typed;

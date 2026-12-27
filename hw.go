@@ -190,7 +190,7 @@ func (h Hardware) advice(vodka string) string {
 	case k == "radeon":
 		return "Your Radeon card is older than the RX 6000 series, which VODKA-RDNA needs. The game may not start."
 	case needsArc(h, vodka):
-		return "Your Intel Arc graphics need an engine with Arc support: VODKA for Intel Arc in System, Versions."
+		return "Your Intel Arc graphics need an engine with Arc support: Paradise Core for Intel Arc in System, Versions."
 	case k == "arca":
 		return "Arc support has not been tested on your Arc model yet. The game may not start."
 	case k == "intel":
