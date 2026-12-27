@@ -179,6 +179,38 @@ func module(at string) string {
 	return n
 }
 
+// changeRE is the line for a choice the player made in the F10 menu that the game was given at once.
+var changeRE = regexp.MustCompile(`(?m)^settings\s+given at once to the title's settings manager \([^)\n]*\): ([a-z0-9_]+)=(\S+)`)
+
+var changeNames = map[string]string{
+	"shadow_particle_shadows": "Particle shadows", "shadow_long_shadows": "Long shadows", "rt_dynamic_shadows": "Ray-traced moving shadows",
+	"global_illumination_quality": "Global illumination", "rt_local_shadows": "Ray-traced local shadows",
+}
+
+// changed names the setting that was switched right before the crash: at most two lines of the log lie between.
+func changed(log string) string {
+	at := strings.Index(log, "larp: first-chance exception")
+	if m := faultRE.FindStringIndex(log); m != nil && (at < 0 || m[0] < at) {
+		at = m[0]
+	}
+	if at < 0 {
+		return ""
+	}
+	all := changeRE.FindAllStringSubmatchIndex(log[:at], -1)
+	if all == nil {
+		return ""
+	}
+	m := all[len(all)-1]
+	if strings.Count(log[m[1]:at], "\n") > 3 {
+		return ""
+	}
+	key, to := log[m[2]:m[3]], strings.TrimRight(log[m[4]:m[5]], ",")
+	if n := changeNames[key]; n != "" {
+		key = n
+	}
+	return strings.ReplaceAll(key, "_", " ") + " (set to " + to + ")"
+}
+
 // cause says in plain words what most likely happened, and what the player can try.
 func (c *Crash) cause() (string, string) {
 	log := paintRE.ReplaceAllString(c.Log, "")
@@ -216,6 +248,8 @@ func (c *Crash) cause() (string, string) {
 		return "The engine could not read the game file. It is damaged or not complete.", "Check the game file in Settings, Files."
 	case strings.Contains(low, "windows commit limit reached"), strings.Contains(low, "llvm error: out of memory"), code == 0xC000012D, code == 0xC0000017, memory:
 		return "The PC ran out of memory.", "Close other programs, let Windows manage the page file, and keep 20 GB free on the system drive."
+	case mod == "" && changed(log) != "":
+		return "The game crashed right after this was changed in the F10 menu: " + changed(log) + ".", "Start the game again and leave that setting alone while you play. On Intel Arc, get the newest engine in System, Versions."
 	case mod != "":
 		return "The crash happened in or near a mod: " + mod + ".", "Update that mod, or turn it off and try again."
 	case blue && c.Why == whyPC:

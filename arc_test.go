@@ -43,7 +43,7 @@ func TestArcPC(t *testing.T) {
 	if m := settingsFor(1, true, nvidia, b570, ""); m["upscaler_mode"] != "performance" {
 		t.Error(m)
 	}
-	if e := hardwareEnv(b570); e["LARP_IN_WORLD_PIPELINE_WORKERS"] != "2" || e["LARP_HOST_RAM_FLOOR_MB"] != "1536" {
+	if e := hardwareEnv(b570); e["LARP_IN_WORLD_PIPELINE_WORKERS"] != "3" || e["LARP_HOST_RAM_FLOOR_MB"] != "1536" {
 		t.Error(e)
 	}
 	if f := genFiles(m); len(f) != 2 || !slices.Contains(f, filepath.Join("xess", "libxell.dll")) {
@@ -162,5 +162,29 @@ func TestArcKeepsThePicture(t *testing.T) {
 		if m := settingsFor(c.p, true, nvidia, arc, ""); m["texture_detail"] != c.want {
 			t.Error(c, m["texture_detail"])
 		}
+	}
+}
+
+func TestRealFPS(t *testing.T) {
+	h := Hardware{CPU: "AMD Ryzen 5 5600G with Radeon Graphics", Cores: 6, Sockets: 1, AVX2: true, GPU: "Intel(R) Arc(TM) B570 Graphics", VRAM: 10, RAM: 16}
+	ini := "global_illumination_quality = high\nrt_local_shadows = high\nsubsurface_scatter_quality = high\ntree_quality = medium\nshadow_particle_shadows = on\nupscaler_mode = performance\nframe_generation = 3x\ndraw_scale = 30%\nfov = 80\n"
+	set := func(o Options, gen bool, src string) string {
+		out, _ := editINI(src, realFPS(chooseGen(settingsFor(1, gen, intel, h, ""), o, h, ""), o, h))
+		return out
+	}
+	real := set(Options{Real: true}, false, ini)
+	want := "global_illumination_quality = medium\nrt_local_shadows = low\nsubsurface_scatter_quality = low\ntree_quality = low\nshadow_particle_shadows = off\nupscaler_mode = ultra performance\nframe_generation = off\ndraw_scale = 40%\nfov = 80\n"
+	if real != want {
+		t.Fatal(real)
+	}
+	if s := set(Options{}, true, ini); !strings.Contains(s, "global_illumination_quality = high") || !strings.Contains(s, "rt_local_shadows = high") || !strings.Contains(s, "upscaler_mode = performance") {
+		t.Fatal("own choices lost", s)
+	}
+	if s := set(Options{}, true, real); !strings.Contains(s, "rt_local_shadows = default") || !strings.Contains(s, "upscaler_mode = performance") || !strings.Contains(s, "frame_generation = 2x") {
+		t.Fatal("not given back", s)
+	}
+	h.GPU = "NVIDIA GeForce RTX 5050"
+	if m := realFPS(map[string]string{"upscaler_mode": "quality"}, Options{Real: true}, h); len(m) != 1 || m["upscaler_mode"] != "quality" {
+		t.Fatal("changed another card", m)
 	}
 }

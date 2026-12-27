@@ -4,7 +4,7 @@ WHAT EACH PART IS FOR
 
 - Paradise (Paradise.exe): The launcher. It sets graphics, FPS, mods and saves, then starts the game: Paradise.zip
 - ParadiseMP (ParadiseMP.exe): The server launcher. Pick a server, and it starts the game through Paradise: ParadiseMP.zip, Paradise is already in it
-- Engine (vodka.exe): Runs the game on Windows. Paradise Core is our version: Paradise Core, version 8 (https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v8). Intel Arc: version 14 TEST (https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v14)
+- Engine (vodka.exe): Runs the game on Windows. Paradise Core is our version: Paradise Core, version 8 (https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v8). Intel Arc: version 15 TEST (https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v15), Paradise gets it for you
 - Multiplayer mod (sixm.dll and sixm_host.dll): FasterMP. It does the online part inside the game. Made by other people, not included: From its own makers
 - The game: Not included, and we can't help you find it. You need your own copy
 
@@ -150,6 +150,8 @@ IF SOMETHING GOES WRONG
 - Game closes while loading: Close other programs. Use fewer mods. Press Check in System, Tools
 - yours is build ... or HTTP 451 when you join a server: Your FasterMP mod is too old and can no longer update itself. Close the game, open the FasterMP launcher from fastermp.app (https://fastermp.app/download), choose the engine folder you play with and install again. ParadiseMP 0.5.0 warns you before you join
 - Server console: took longer than 500 ms: stopped: The PC is too busy with the game. Stop the server, update to ParadiseMP 0.5.0 and start it again. If it stays, choose a frame limit in Paradise
+- Few real FPS on Intel Arc: Settings, Game, Real FPS for Intel Arc. Still too few? Choose 1664x936 in Settings, Graphics
+- The game crashes after a change in the F10 menu: Get the newest engine in System, Versions, and leave that setting alone while you play
 - Light or colors are broken on Intel Arc: Press Play in Paradise 1.23.0 or newer and press Yes when it offers Paradise Core for Intel Arc. Then press Build shaders once
 - F8 does nothing: Load mods is off, or the two mod files are in the wrong folder
 - A server refuses you: Your FasterMP has another version than the server
@@ -165,6 +167,6 @@ NOT TESTED YET
 
 - ParadiseMP opens on Windows and finds all four parts. Joining a real server through it has not been confirmed yet.
 - The Host page has started and run a real FasterMP server on Windows. The Database tab has not been confirmed with a real server yet.
-- Engine version 14 for Intel Arc has not been confirmed on an Arc card yet.
+- Engine version 15 and Real FPS mode for Intel Arc have not been confirmed on an Arc card yet. Version 14 has: a player with a B570 reports that the light is right.
 
 This is a fan project. It is not connected to Rockstar Games or Take-Two.

@@ -170,3 +170,31 @@ func readEnds(path string, part int64) string {
 	}
 	return out
 }
+
+// realLight is what Real FPS puts in place of the player's own heavier choices. Bounced light and sun shadows
+// stay at medium: at low the light flashes there.
+var realLight = map[string]string{
+	"global_illumination_quality": "medium", "directional_shadow_quality": "medium", "lighting_quality": "medium",
+	"rt_local_shadows": "low", "rt_dynamic_shadows": "off", "rt_lod_light_shadows": "off", "shadow_particle_shadows": "off",
+}
+
+// realFPS changes the settings for the most frames the card itself makes. In the log of an Arc B570 each million
+// pixels cost about 30 ms a frame, so the size of the picture inside counts the most.
+func realFPS(m map[string]string, o Options, h Hardware) map[string]string {
+	if !isArc(h) {
+		return m
+	}
+	if !o.Real {
+		if _, set := m["rt_local_shadows"]; !set {
+			m["rt_local_shadows"] = "!low"
+		}
+		return m
+	}
+	for _, set := range []map[string]string{lightLighting, lightWorld, realLight} {
+		for k, v := range set {
+			m[k] = strings.TrimPrefix(v, "?")
+		}
+	}
+	m["upscaler_mode"] = "ultra performance"
+	return m
+}

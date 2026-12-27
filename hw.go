@@ -278,7 +278,7 @@ func settingsFor(p int, frameGen bool, brand int, h Hardware, vodka string) map[
 	if h.Cores > 0 {
 		lv = h.level()
 	}
-	if isArc(h) && lv > 0 { // Intel's driver needs more of the processor for each frame
+	if isArc(h) && lv > 0 && (h.Cores < 6 || p != 1 && h.RAM < 24) { // Intel's driver needs more of the processor for each frame. At Highest FPS six cores have room, the card is the limit there
 		lv--
 	}
 	if h.RAM > 0 && h.RAM < 12 {
@@ -356,9 +356,6 @@ func hardwareEnv(h Hardware) map[string]string {
 		m["LARP_IN_WORLD_PIPELINE_WORKERS"] = "2"
 	case n <= 6:
 		m["LARP_IN_WORLD_PIPELINE_WORKERS"] = "3"
-		if isArc(h) {
-			m["LARP_IN_WORLD_PIPELINE_WORKERS"] = "2"
-		}
 	case n <= 8:
 		m["LARP_IN_WORLD_PIPELINE_WORKERS"] = "4"
 	}

@@ -28,7 +28,20 @@ var optNames = [11][2]string{
 	{"Fast loading", "Quicker start, may stutter"},
 }
 
+// realName takes the place of Async compute, which Paradise never uses on Intel Arc.
+var realName = [2]string{"Real FPS for Intel Arc", "More real frames, softer picture"}
+
+func optName(i int) [2]string {
+	if i == 4 && isArc(hw) {
+		return realName
+	}
+	return optNames[i]
+}
+
 func optOn(o Options) [11]bool {
+	if isArc(hw) {
+		o.Async = o.Real
+	}
 	return [11]bool{o.SkipIntro, o.Mods, o.RainFix, o.WeatherFix, o.Async, o.RoadFix, o.VSync, o.StreamMem, !o.Unlock, !o.Pad, !o.SlowLoad}
 }
 
@@ -247,7 +260,7 @@ func (c *Canvas) paint(a *App) {
 			if i < 0 {
 				toggle(hBoost, "Game goes first", a.Boost, true)
 			} else {
-				toggle(hOpt+i, optNames[i][0], on[i], true)
+				toggle(hOpt+i, optName(i)[0], on[i], true)
 			}
 		}
 	case tabFiles:
@@ -547,7 +560,8 @@ func about(a *App) (name, text string) {
 	case h == hBoost:
 		return "Game goes first", "Over background apps"
 	case h >= hOpt && h < hOpt+len(optNames):
-		return optNames[h-hOpt][0], optNames[h-hOpt][1]
+		n := optName(h - hOpt)
+		return n[0], n[1]
 	}
 	return profiles[a.Profile].Name, profiles[a.Profile].Line
 }

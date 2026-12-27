@@ -2,6 +2,11 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.5.1
+### What changed
+- Comes with Paradise 1.24.0: Real FPS mode for Intel Arc, news about new Arc engines, and clearer crash reports
+- ParadiseMP itself works the same as 0.5.0
+
 ## 0.5.0
 ### What changed
 - Warns you when your FasterMP mod is too old to update itself ("yours is build 197", "HTTP 451"), and says how to fix it

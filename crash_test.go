@@ -132,3 +132,26 @@ func TestEvents(t *testing.T) {
 		t.Fatal("made up an event")
 	}
 }
+
+func TestChangedSetting(t *testing.T) {
+	line := "settings       given at once to the title's settings manager (thread 9720): shadow_particle_shadows=on\n"
+	crash := "larp: first-chance exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x7b5799 (read 0x8: nothing mapped there)\n  #0  larp-image-b99f876b74d4a77f.dll+0x7b5799\nlarp: unhandled exception 0xc0000005 at larp-image-b99f876b74d4a77f.dll+0x7b5799 (read 0x8: nothing mapped there)\n"
+	c := Crash{Why: whyGame, Code: 0xC0000005, Log: "x\n" + line + crash}
+	if w, try := c.cause(); !strings.Contains(w, "Particle shadows (set to on)") || try == "" {
+		t.Fatal(w)
+	}
+	c.Log = line + strings.Repeat("frame\n", 9) + crash
+	if w, _ := c.cause(); strings.Contains(w, "Particle") {
+		t.Fatal("blamed an old change", w)
+	}
+}
+
+// TestRealLog reads a player's log. Set GAMELOG to it.
+func TestRealLog(t *testing.T) {
+	if p := os.Getenv("GAMELOG"); p != "" {
+		b, _ := os.ReadFile(p)
+		c := Crash{Why: whyGame, Code: 0xC0000005, Log: string(b)}
+		w, try := c.cause()
+		t.Log(w, "|", try)
+	}
+}

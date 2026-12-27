@@ -23,7 +23,7 @@ The game and its files are not part of this project. You need your own copy.
 `ParadiseMP.exe` shows a list of servers and starts the game through Paradise. It is for players who want to join servers, and for owners who want to show theirs.
 The online part inside the game is FasterMP, a mod by other people. It is not included.
 It also runs your own FasterMP servers: console, scripts, database, settings and backups.
-Download: [ParadiseMP-0.5.0.zip](downloads/paradisemp/ParadiseMP-0.5.0.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
+Download: [ParadiseMP-0.5.1.zip](downloads/paradisemp/ParadiseMP-0.5.1.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
 
 ## Every version
 
@@ -32,6 +32,7 @@ The engine has its own list in [PARADISE-CORE.md](PARADISE-CORE.md).
 
 | Version | Main change |
 |---|---|
+| [1.24.0](versions/1.24.0.md) | Intel Arc: Real FPS mode, news about new Arc engines. Crash reports name the changed setting |
 | [1.23.0](versions/1.23.0.md) | Intel Arc: gets our own Paradise Core for Intel Arc with one click |
 | [1.22.0](versions/1.22.0.md) | Crash reports: one zip with the reason, the log and the settings, without private data |
 | [1.21.0](versions/1.21.0.md) | Works with ParadiseMP, the server launcher, and finds the engine next to it |
@@ -74,7 +75,7 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o Paradise.exe .
 go test ./...
 ```
 
-`python release.py 1.23.1 "What changed"` makes a new version with its zips.
+`python release.py 1.24.1 "What changed"` makes a new version with its zips.
 
 ## License
 

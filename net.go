@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -651,42 +652,61 @@ const (
 
 var coreTagRe = regexp.MustCompile(`^core-(\d{1,4}\.\d{1,4}\.\d{1,4})-v(\d{1,4})(?:\.(\d{1,4}))?$`)
 
-// arcRelease finds the newest Paradise Core for Intel Arc: its address and SHA-256.
-func arcRelease(repo string) (url, sha string) {
+func ownArcAt() int {
+	return slices.IndexFunc(versions, func(v version) bool { return v.ID == ownArc })
+}
+
+// coreNumber makes a release's tag one that newer can compare: core-0.9.2-v12.1 is 902.12.1.
+func coreNumber(tag string) string {
+	m := coreTagRe.FindStringSubmatch(tag)
+	if m == nil {
+		return ""
+	}
+	n := 0
+	for _, x := range strings.Split(m[1], ".") {
+		k, _ := strconv.Atoi(x)
+		n = n*100 + k
+	}
+	if m[3] == "" {
+		m[3] = "0"
+	}
+	return fmt.Sprintf("%d.%s.%s", n, m[2], m[3])
+}
+
+func newerCore(a, b string) bool {
+	x, y := coreNumber(a), coreNumber(b)
+	return x != "" && y != "" && newer(x, y)
+}
+
+// arcTagFile keeps which release an Arc engine came from. Paradise 1.23.0 wrote none, and only version 14 was out.
+const arcTagFile = "paradise-release.txt"
+
+func arcTagOf(dir string) string {
+	if b, err := os.ReadFile(filepath.Join(dir, arcTagFile)); err == nil && coreNumber(strings.TrimSpace(string(b))) != "" {
+		return strings.TrimSpace(string(b))
+	}
+	return "core-0.9.2-v14"
+}
+
+// arcRelease finds the newest Paradise Core for Intel Arc: its address, SHA-256 and tag.
+func arcRelease(repo string) (url, sha, tag string) {
 	at := func(tag, name string) string {
 		return "https://github.com/" + repo + "/releases/download/" + tag + "/" + name
 	}
+	tag = arcTag
 	url, sha = at(arcTag, "Paradise-Core-Arc-TEST.zip"), arcSHA
 	b, err := fetchBytes("https://api.github.com/repos/"+repo+"/releases?per_page=100", 8<<20)
 	var in []release
 	if err != nil || json.Unmarshal(b, &in) != nil {
 		return
 	}
-	// The number of a release as one that newer can compare: core-0.9.2-v12.1 is 902.12.1.
-	num := func(tag string) string {
-		m := coreTagRe.FindStringSubmatch(tag)
-		if m == nil {
-			return ""
-		}
-		p, n := strings.Split(m[1], "."), 0
-		for _, x := range p {
-			k, _ := strconv.Atoi(x)
-			n = n*100 + k
-		}
-		if m[3] == "" {
-			m[3] = "0"
-		}
-		return fmt.Sprintf("%d.%s.%s", n, m[2], m[3])
-	}
-	best := num(arcTag)
 	for _, r := range in {
-		n := num(r.Tag)
-		if r.Draft || n == "" || !newer(n, best) {
+		if r.Draft || !newerCore(r.Tag, tag) {
 			continue
 		}
 		for _, a := range r.Assets {
 			if strings.HasPrefix(a.Name, "Paradise-Core-Arc") && strings.HasSuffix(a.Name, ".zip") && segRe.MatchString(a.Name) && a.sha() != "" {
-				best, url, sha = n, at(r.Tag, a.Name), a.sha()
+				url, sha, tag = at(r.Tag, a.Name), a.sha(), r.Tag
 			}
 		}
 	}
@@ -711,8 +731,12 @@ func versionExe(root, id string) string {
 
 func getVersion(root string, v version) (string, error) {
 	if v.ID == ownArc {
-		url, sha := arcRelease(v.Repo)
-		return putVersion(root, v.ID, url, sha)
+		url, sha, tag := arcRelease(v.Repo)
+		p, err := putVersion(root, v.ID, url, sha)
+		if err == nil {
+			os.WriteFile(filepath.Join(filepath.Dir(p), arcTagFile), []byte(tag+"\n"), 0o644)
+		}
+		return p, err
 	}
 	api := forge + "api/v1/repos/"
 	if v.ID == "vodka-gtx" {
@@ -830,6 +854,14 @@ func swapVersion(root, id, stage string) (string, error) {
 		}
 		if _, err := bringMods(old, cur, ""); err != nil { // VISE, plugins and scripts sit beside vodka.exe
 			return "", errors.New("some of your mods are still in " + old + ": " + err.Error())
+		}
+		if id == ownArc { // key bindings and the makers' files, which its zip does not have
+			es, _ := os.ReadDir(old)
+			for _, e := range es {
+				if to := filepath.Join(cur, e.Name()); !exists(to) && e.Name() != arcTagFile {
+					os.Rename(filepath.Join(old, e.Name()), to)
+				}
+			}
 		}
 		os.RemoveAll(old)
 	}

@@ -1181,6 +1181,7 @@ func play() {
 	if offerArc() || goodDriver() || goodMemory() || missingFiles(play) || missingGen() || arcShaders() {
 		return
 	}
+	offerReal()
 	useArcEnv(hw)
 	closeWeb()
 	closeSite()
@@ -1355,7 +1356,7 @@ func missingFiles(next func()) bool {
 }
 
 func wantedSettings() map[string]string {
-	return chooseGen(settingsFor(app.Profile, app.FrameGen, app.Brand, hw, app.Vodka), app.Opt, hw, app.Vodka)
+	return realFPS(chooseGen(settingsFor(app.Profile, app.FrameGen, app.Brand, hw, app.Vodka), app.Opt, hw, app.Vodka), app.Opt, hw)
 }
 
 var askedGen = map[string]bool{} // each file is fetched once, the game also runs without it
@@ -1379,6 +1380,40 @@ func missingGen() bool {
 	return true
 }
 
+// setReal switches Real FPS for Intel Arc. Generated frames cost the card real ones, so they go with it.
+func setReal(on bool) {
+	app.Opt.Real, app.FrameGen = on, !on
+	if app.Status, app.Bad = "Real FPS is off. Generated frames are on again.", false; on {
+		app.Status = "Real FPS is on: no generated frames, a smaller picture inside, lighter effects."
+	}
+}
+
+// offerReal tells the owner of an Arc card once about Real FPS.
+func offerReal() {
+	if !isArc(hw) || app.Opt.Real || told("real fps") {
+		return
+	}
+	if ask("Do you want more real FPS on your Intel Arc card?\n\nReal FPS mode turns generated frames off, uses lighter effects and lets XeSS build the picture from a smaller one. The picture gets softer. On an Arc B570 that made 20 real FPS we expect about 30. This is an estimate, not a promise.\n\nIt also replaces heavy choices you made with F10. You can switch it any time in Settings, Game.") {
+		setReal(true)
+		save()
+	}
+}
+
+// arcNews offers a newer Paradise Core for Intel Arc to players who use it.
+func arcNews() {
+	if vodkaID(app.Vodka) != ownArc {
+		return
+	}
+	dir := filepath.Dir(app.Vodka)
+	job("arcnews", "", func() (any, error) {
+		_, _, tag := arcRelease(versions[ownArcAt()].Repo)
+		if !newerCore(tag, arcTagOf(dir)) {
+			tag = ""
+		}
+		return tag, nil
+	})
+}
+
 var askedArc, arcWanted bool
 
 // offerArc gets the engine with the Intel corrections for Arc cards. It returns true when the game waits for it.
@@ -1386,7 +1421,7 @@ func offerArc() bool {
 	if askedArc || !needsArc(hw, app.Vodka) {
 		return false
 	}
-	i := slices.IndexFunc(versions, func(v version) bool { return v.ID == ownArc })
+	i := ownArcAt()
 	askedArc = true
 	if !ask("You have Intel Arc graphics, and the engine you use now has no corrections for them. Without them the game can crash in the city and show speckled colors and dark blocks.\n\nGet Paradise Core for Intel Arc? It is our own engine with the corrections in it, about 33 MB from " + versions[i].from() + ", and Paradise checks the download. It is still a test.\n\nThe engine you have now, your saves and your settings stay.") {
 		return false
@@ -1694,6 +1729,13 @@ func finished(r result) {
 	case r.kind == "story":
 		app.Backups = listBackups(backupDir())
 		app.Status = "\"" + r.data.(string) + "\" is ready. Choose Load Game in the menu."
+	case r.kind == "arcnews":
+		tag, _ := r.data.(string)
+		if _, v, ok := strings.Cut(tag, "-v"); ok && app.Busy == "" && ask("A new Paradise Core for Intel Arc is out: version "+v+".\n\nGet it now? It is about 33 MB, and Paradise checks the download. Your saves, mods, settings and keys stay. Press Build shaders once afterwards.") {
+			arcWanted = true
+			fetchVersion(ownArcAt())
+			return
+		}
 	case r.kind == "version" || r.kind == "build" && r.code == 0:
 		i := building
 		if r.kind == "version" {
@@ -1862,6 +1904,8 @@ func click(id int) {
 	case id >= hTab && id < hTab+len(tabNames):
 		openTab(tabNames[id-hTab].ID)
 		return
+	case id == hOpt+4 && isArc(hw):
+		setReal(!app.Opt.Real)
 	case id >= hOpt && id < hOpt+11:
 		o := &app.Opt
 		p := []*bool{&o.SkipIntro, &o.Mods, &o.RainFix, &o.WeatherFix, &o.Async, &o.RoadFix, &o.VSync, &o.StreamMem, &o.Unlock, &o.Pad, &o.SlowLoad}[id-hOpt]
@@ -2328,6 +2372,7 @@ func main() {
 	}
 	if link == linkNone && (len(os.Args) < 2 || os.Args[1] != "--play") {
 		suggestCore()
+		arcNews()
 	}
 	if link != linkNone {
 		pPost.Call(hwnd, wmLink, uintptr(link), 0)

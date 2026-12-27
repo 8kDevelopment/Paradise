@@ -197,8 +197,8 @@ func TestOwnArc(t *testing.T) {
 	list, base := "https://api.github.com/repos/"+v.Repo+"/releases?per_page=100", "https://github.com/"+v.Repo+"/releases/download/"
 	pinned := base + arcTag + "/Paradise-Core-Arc-TEST.zip"
 	serve(map[string][]byte{})
-	if u, s := arcRelease(v.Repo); u != pinned || s != arcSHA {
-		t.Fatal("no fallback", u, s)
+	if u, s, g := arcRelease(v.Repo); u != pinned || s != arcSHA || g != arcTag {
+		t.Fatal("no fallback", u, s, g)
 	}
 	z := mkzip(map[string][]byte{"Paradise-Core-Arc/vodka.exe": []byte("new"), "Paradise-Core-Arc/Paradise.exe": []byte("old launcher"), "Paradise-Core-Arc/shader-replace/a": nil})
 	sum := fmt.Sprintf("%x", sha256.Sum256(z))
@@ -210,7 +210,7 @@ func TestOwnArc(t *testing.T) {
 	serve(files)
 	set(rel("core-0.9.2-v8", "Paradise-Core.zip", sum, false), rel("core-0.9.2-v12.1", "Paradise-Core-Arc-TEST.zip", sum, false), rel("core-0.9.2-v16", "Paradise-Core.zip", sum, false),
 		rel("core-0.9.2-v17", "Paradise-Core-Arc.zip", sum, true), rel("core-0.9.2-v18", "Paradise-Core-Arc.zip", "", false), rel("v99.0.0", "Paradise-Core-Arc.zip", sum, false))
-	if u, _ := arcRelease(v.Repo); u != pinned {
+	if u, _, _ := arcRelease(v.Repo); u != pinned {
 		t.Fatal("wrong release", u)
 	}
 	set(rel("core-0.9.2-v15.1", "Paradise-Core-Arc.zip", sum, false), rel("core-0.9.2-v15", "Paradise-Core-Arc.zip", sum, false))
@@ -221,6 +221,15 @@ func TestOwnArc(t *testing.T) {
 	arc := Hardware{GPU: "Intel(R) Arc(TM) B570 Graphics"}
 	if needsArc(arc, p) || !needsArc(arc, filepath.Join(root, "x", "vodka.exe")) {
 		t.Fatal("asks again after the switch")
+	}
+	if g := arcTagOf(filepath.Dir(p)); g != "core-0.9.2-v15.1" || arcTagOf(root) != "core-0.9.2-v14" || !newerCore(g, "core-0.9.2-v15") || newerCore(g, g) || newerCore("v9", g) {
+		t.Fatal("release not kept", g)
+	}
+	keys := filepath.Join(filepath.Dir(p), "bindings.ini")
+	os.WriteFile(keys, []byte("mine"), 0o644)
+	os.MkdirAll(filepath.Join(filepath.Dir(p), "xess"), 0o755)
+	if p, err = getVersion(root, v); err != nil || !isFile(keys) || !isDir(filepath.Join(filepath.Dir(p), "xess")) || isDir(filepath.Join(root, ownArc+".old")) {
+		t.Fatal("update lost the player's files", err)
 	}
 	files[base+"core-0.9.2-v15.1/Paradise-Core-Arc.zip"] = append([]byte{0}, z...)
 	if _, err := getVersion(root, v); err == nil || !isFile(p) {

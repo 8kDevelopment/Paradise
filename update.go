@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-const appVersion = "1.23.0"
+const appVersion = "1.24.0"
 
 // Found again inside the .exe, so a file's version is known without running it.
 var versionMark = "PARADISE-LAUNCHER/" + appVersion + "/"

@@ -3,6 +3,14 @@
 Paradise Core is the engine that `Paradise.exe` starts. Its file is named `vodka.exe`, because mods look for that name.
 It is based on the GPL-3.0 engine VODKA 0.9.2. See `NOTICE.txt` in each download for the credits.
 
+## 0.9.2, version 15 TEST
+### Fixed
+- The game crashed when Particle shadows were switched on in the F10 menu. That setting and Long shadows now start with the next game
+- The first loading screen used only the few processor threads meant for play. It now uses more, as far as the memory allows
+### Changed
+- While shaders are made on the first loading screen, the game no longer draws about 1,000 empty pictures a second
+- Comes with Paradise 1.24.0, the only launcher
+
 ## 0.9.2, version 14 TEST
 ### Added
 - Intel Arc: Global Illumination and other settings are kept where they work. Choices known to break the picture are left out of the F10 menu
