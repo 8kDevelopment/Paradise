@@ -290,7 +290,12 @@ func TestHost(t *testing.T) {
 	// a backup while it runs: the server pauses, so its database is whole
 	do(id, "start", "", false, 200)
 	wait(id, "listening on UDP\n")
+	before := len(h.backupList(id))
+	time.Sleep(1100 * time.Millisecond) // names have seconds, and the newest has to be first below
 	do(id, "backup", "", false, 200)
+	if len(h.backupList(id)) != before+1 {
+		t.Fatal("not exactly one new backup")
+	}
 	if h.state(id) != "running" {
 		t.Fatal("not started again")
 	}
