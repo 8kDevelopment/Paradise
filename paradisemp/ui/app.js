@@ -32,6 +32,7 @@ function show(view) {
     on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     $('#' + b.dataset.view).hidden = !on;
   }
+  document.dispatchEvent(new CustomEvent('view', {detail: view}));
 }
 async function play(address, button) {
   button.disabled = true;

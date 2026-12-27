@@ -2,6 +2,25 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.4.0
+### Added
+- Database tab: see the server's databases, back them up, go back to an older copy
+- Import a .sql file from phpMyAdmin, HeidiSQL or mysqldump
+- MySQL and MariaDB settings with a connection test. They only show if your server program can use them
+### Fixed
+- Backups are complete, even if the server was running. It stops for a moment and starts again
+
+## 0.3.0
+Not released on its own. Everything in it is in 0.4.0.
+### Added
+- Host page: make and run FasterMP servers on your own PC, more than one if you like
+- Console with commands
+- Resources: turn scripts on or off, restart them, import a zip
+- Listing: name, description, tags and logo, and the lines for your own server list
+- Settings: who can join, port, players, welcome message, time, weather, traffic, police, anticheat
+- Backups and files, and an invite code to copy
+- A server keeps running when you close the window. Open ParadiseMP again to see it
+
 ## 0.2.0
 ### Added
 - Play starts the game through Paradise, with your own graphics, mods and saves

@@ -1,4 +1,4 @@
-# ParadiseMP 0.2.0
+# ParadiseMP 0.4.0
 
 The server launcher for Paradise. It contains no game files and no multiplayer mod.
 
@@ -14,6 +14,12 @@ A server with a fingerprint in the list is joined by itself. For any other serve
 The multiplayer mod is FasterMP (`sixm.dll` and `sixm_host.dll`), made by other people. Both files go in the `mods` folder of the engine. Your player name is asked by the mod, in the game.
 
 Windows may show a SmartScreen warning because the program isn't code signed.
+
+## Run your own server
+
+The **Host** page runs FasterMP servers on this PC: console, resources, database, listing, settings, backups and files. The server program is made by other people and is not included. ParadiseMP asks for its zip once.
+
+A running server goes on when the window is closed. Opening ParadiseMP again shows it. Everything is kept in `%LocalAppData%\ParadiseMP`.
 
 ## Show your own servers
 

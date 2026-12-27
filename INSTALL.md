@@ -124,6 +124,34 @@ One server in `feed.json` looks like this:
 
 Want an update notice in ParadiseMP? Set `update.version` in the feed to the new number and `update.url` to your download page.
 
+## Part 6: run a server on your own PC
+
+ParadiseMP has a **Host** page. It runs FasterMP servers, the ones ParadiseMP players can join.
+
+1. Open **Host** and press **Open the download page**. Download the FasterMP server for Windows. It is made by other people and is not included.
+2. Press **Choose the zip** and pick the file you downloaded. You don't have to extract it.
+3. Give your server a name, choose who can join, and press **Create**.
+4. Press **Start**. If Windows asks about the firewall, allow it on private networks. Playing with people from the internet needs public networks too.
+5. **Friends** servers: press **Copy invite code** and send it to your friends. They paste it in ParadiseMP or in the game.
+
+| Tab | What you can do |
+|---|---|
+| Console | See what the server says and type commands |
+| Resources | Turn scripts on or off, import a zip, restart a script |
+| Database | See, back up, restore and import the server's databases |
+| Listing | Name, description, tags and logo. "Copy for my server list" makes the lines for your `feed.json` |
+| Settings | Who can join, port, players, welcome message, time, weather, traffic, police, anticheat |
+| Backups | Back up the server and go back to a backup |
+| Files | Open the folder and settings, check them, or delete the server |
+
+- **Database:** nothing to set up. The server has its own database and also answers scripts made for MySQL and oxmysql. **Import a .sql file** takes a file from phpMyAdmin, HeidiSQL or mysqldump.
+- **Your own MySQL or MariaDB:** only if your server program can use one. ParadiseMP looks for that and then shows the boxes. The normal FasterMP server uses its own database.
+- **Backups:** if the server runs, it stops for a moment and starts again, so the copy is complete.
+- **Closing the window:** a running server goes on. Open ParadiseMP again to see it, and press **Stop** to end it.
+- **Friends can't join?** Leave "Open the port on my router" on. If your router doesn't allow it, forward UDP port 30120 to your PC.
+- **ZexM servers are something else.** They stay in the ZexM launcher, and ParadiseMP players can't join them. Scripts for ZEX, ESX and QBCore need their own framework.
+- Servers are kept in `%LocalAppData%\ParadiseMP\servers`.
+
 ## If something goes wrong
 
 | Problem | Try this |
@@ -142,7 +170,8 @@ Send them with your question, together with your graphics card, processor and me
 
 ## Not tested yet
 
-- ParadiseMP 0.2.0 opens on Windows and finds all four parts. Joining a real server through it has not been confirmed yet.
+- ParadiseMP opens on Windows and finds all four parts. Joining a real server through it has not been confirmed yet.
+- The Host page passed its tests on Windows with a stand-in server. It has not been confirmed with the real FasterMP server yet, and neither has the Database tab.
 - Engine version 14 for Intel Arc has not been confirmed on an Arc card yet.
 
 This is a fan project. It is not connected to Rockstar Games or Take-Two.

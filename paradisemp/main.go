@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const version = "0.2.0"
+const version = "0.4.0"
 
 //go:embed ui brand.json feed.example.json
 var files embed.FS
@@ -81,6 +81,7 @@ type App struct {
 	path     string
 	here     string // folder of ParadiseMP.exe
 	local    string // %LocalAppData%
+	servers  *Host
 	feed     Feed
 	token    string
 	host     string
@@ -425,8 +426,11 @@ func (a *App) openParadise(w http.ResponseWriter, _ *http.Request) {
 func (a *App) openLink(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	target := a.brand.Website
-	if r.URL.Query().Get("which") == "update" {
+	switch r.URL.Query().Get("which") {
+	case "update":
 		target = a.feed.Update.URL
+	case "server": // the makers' own page, with the download and their guide
+		target = "https://fastermp.app/docs/hosting"
 	}
 	a.mu.Unlock()
 	if !webURL(target, false) {
@@ -464,20 +468,35 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 		io.WriteString(w, strings.Replace(string(b), "__TOKEN__", a.token, 1))
 	})
-	for _, n := range []string{"app.js", "style.css", "logo.svg", "scene.svg"} {
+	for _, n := range []string{"app.js", "host.js", "style.css", "logo.svg", "scene.svg"} {
 		mux.HandleFunc("GET /"+n, func(w http.ResponseWriter, r *http.Request) { http.ServeFileFS(w, r, files, "ui/"+n) })
 	}
 	mux.HandleFunc("GET /alive", a.alive)
-	api := func(p string, h http.HandlerFunc) {
+	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "ParadiseMP "+version) })
+	mux.HandleFunc("GET /host/icon", a.servers.icon)
+	limit := func(p string, max int64, h http.HandlerFunc) {
 		mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
 			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Paradise")), []byte(a.token)) != 1 {
 				http.Error(w, "forbidden", 403)
 				return
 			}
-			r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+			r.Body = http.MaxBytesReader(w, r.Body, max)
 			h(w, r)
 		})
 	}
+	api := func(p string, h http.HandlerFunc) { limit(p, 64<<10, h) }
+	api("GET /api/host", a.servers.overview)
+	api("GET /api/host/server", a.servers.detail)
+	api("GET /api/host/console", a.servers.console)
+	api("POST /api/host/create", a.servers.make)
+	api("POST /api/host/settings", a.servers.change)
+	api("POST /api/host/do", a.servers.act)
+	api("GET /api/host/database", a.servers.dbPage)
+	api("POST /api/host/database", a.servers.dbSet)
+	limit("POST /api/host/sql", 1<<30, a.servers.uploadSQL)
+	limit("POST /api/host/program", 400<<20, a.servers.uploadProgram)
+	limit("POST /api/host/import", 1<<30, a.servers.uploadResource)
+	api("POST /api/host/icon", a.servers.uploadIcon)
 	api("GET /api/state", a.state)
 	api("GET /api/status", a.status)
 	api("GET /api/setup", func(w http.ResponseWriter, _ *http.Request) { reply(w, a.setup()) })
@@ -524,6 +543,7 @@ func newApp(dir string) (*App, error) {
 		return nil, err
 	}
 	a.local, _ = os.UserCacheDir() // %LocalAppData% on Windows
+	a.servers = newHost(filepath.Join(a.local, "ParadiseMP"))
 	if exe, err := os.Executable(); err == nil {
 		a.here = filepath.Dir(exe)
 		if b, err := os.ReadFile(filepath.Join(filepath.Dir(exe), "paradise.json")); err == nil {
@@ -546,6 +566,24 @@ func newApp(dir string) (*App, error) {
 	return a, nil
 }
 
+// openOne returns the address of a ParadiseMP that is already running, or "".
+func openOne(file string) string {
+	b, err := os.ReadFile(file)
+	if err != nil || !regexp.MustCompile(`^127\.0\.0\.1:[0-9]{2,5}$`).Match(b) {
+		return ""
+	}
+	u := "http://" + string(b) + "/"
+	res, err := (&http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{}}).Get(u + "ping")
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	if s, _ := io.ReadAll(io.LimitReader(res.Body, 100)); string(s) != "ParadiseMP "+version {
+		return ""
+	}
+	return u
+}
+
 func main() {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -558,6 +596,11 @@ func main() {
 		if runtime.GOOS == "windows" {
 			log.SetOutput(f)
 		}
+	}
+	here := filepath.Join(dir, "window.txt")
+	if u := openOne(here); u != "" { // a server may still be running behind a closed window
+		openWindow(u)
+		return
 	}
 	a, err := newApp(dir)
 	if err != nil {
@@ -572,6 +615,7 @@ func main() {
 	go srv.Serve(ln)
 	u := "http://" + a.host + "/"
 	log.Print("running at ", u)
+	os.WriteFile(here, []byte(a.host), 0o600)
 	if os.Getenv("PARADISE_NO_WINDOW") == "" {
 		openWindow(u)
 	}
@@ -580,7 +624,7 @@ func main() {
 		a.mu.Lock()
 		done := a.conns == 0 && time.Since(a.lastGone) > 8*time.Second
 		a.mu.Unlock()
-		if done {
+		if done && !a.servers.busy() {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 			srv.Shutdown(ctx)
 			cancel()

@@ -15,6 +15,7 @@
   <nav aria-label="Main">
     <button data-view="servers" aria-current="page">Servers</button>
     <button data-view="news">News</button>
+    <button data-view="host">Host</button>
     <button data-view="settings">Settings</button>
   </nav>
   <button id="website" class="quiet" hidden>Website</button>
@@ -42,6 +43,16 @@
     <ul id="list"></ul>
   </section>
   <section id="news" hidden><h2>News</h2><div id="stories"></div></section>
+  <section id="host" hidden>
+    <aside>
+      <h2>Your servers</h2>
+      <div id="mine"></div>
+      <button id="newserver" class="go">New server</button>
+      <div class="prog"><p id="progtext"></p><button id="progpick" class="quiet"></button></div>
+    </aside>
+    <div id="panel"></div>
+    <input id="pick" type="file" hidden>
+  </section>
   <section id="settings" hidden>
     <h2>Settings</h2>
     <form id="prefs">
@@ -60,6 +71,8 @@
   </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="ask"><p></p><div class="row"><button class="go" value="yes">OK</button><button class="quiet" value="no">Cancel</button></div></dialog>
 <script src="app.js"></script>
+<script src="host.js"></script>
 </body>
 </html>

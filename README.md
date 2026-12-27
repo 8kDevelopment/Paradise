@@ -22,7 +22,8 @@ The game and its files are not part of this project. You need your own copy.
 
 `ParadiseMP.exe` shows a list of servers and starts the game through Paradise. It is for players who want to join servers, and for owners who want to show theirs.
 The online part inside the game is FasterMP, a mod by other people. It is not included.
-Download: [ParadiseMP-0.2.0.zip](downloads/paradisemp/ParadiseMP-0.2.0.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
+It also runs your own FasterMP servers: console, scripts, database, settings and backups.
+Download: [ParadiseMP-0.4.0.zip](downloads/paradisemp/ParadiseMP-0.4.0.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
 
 ## Every version
 
