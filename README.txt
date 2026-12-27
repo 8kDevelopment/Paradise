@@ -15,6 +15,4 @@ update.txt tells the UPDATE button where to find new versions.
 
 License: GPL v3, see LICENSE.txt. The source code is in Paradise-source.zip.
 
-Buttons in Paradise Core
-paradise-launcher.exe has Update mods and Install Homestead on its Mods page. They open Paradise.exe, which asks first and does the work.
-Open Paradise.exe once so Windows knows where it is. Moved it? Open it once again.
+INSTALL.txt has the full guide, also for ParadiseMP and servers.

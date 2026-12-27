@@ -16,6 +16,14 @@ The game and its files are not part of this project. You need your own copy.
 3. In **Settings, Files** choose your game file and the engine.
 4. Press **Build shaders** once, then **Play**.
 
+**[INSTALL.md](INSTALL.md) is the full guide:** installing, every setting, multiplayer, your own servers, and what to do if something goes wrong.
+
+## ParadiseMP, the server launcher
+
+`ParadiseMP.exe` shows a list of servers and starts the game through Paradise. It is for players who want to join servers, and for owners who want to show theirs.
+The online part inside the game is FasterMP, a mod by other people. It is not included.
+Download: [ParadiseMP-0.2.0.zip](downloads/paradisemp/ParadiseMP-0.2.0.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
+
 ## Every version
 
 [CHANGELOG.md](CHANGELOG.md) lists every change, fix and addition.
@@ -23,6 +31,7 @@ The engine has its own list in [PARADISE-CORE.md](PARADISE-CORE.md).
 
 | Version | Main change |
 |---|---|
+| [1.21.0](versions/1.21.0.md) | Works with ParadiseMP, the server launcher, and finds the engine next to it |
 | [1.20.0](versions/1.20.0.md) | Intel Arc: light passes in order, safe Global Illumination, smaller textures on 8 and 10 GB cards |
 | [1.19.0](versions/1.19.0.md) | Highest FPS goes further on every card: Performance upscaling, and lighter reflections, water, grass, trees, hair, fog and small effects |
 | [1.18.0](versions/1.18.0.md) | Intel Arc: strict shader math, against purple and white sparkles on cars and white blobs on roads |
@@ -62,7 +71,7 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o Paradise.exe .
 go test ./...
 ```
 
-`python release.py 1.20.1 "What changed"` makes a new version with its zips.
+`python release.py 1.21.1 "What changed"` makes a new version with its zips.
 
 ## License
 

@@ -1,0 +1,59 @@
+:root{--bg:#071f22;--panel:#0d2e31;--line:#1d4a4c;--text:#eaf4ef;--dim:#a3c1ba;--sun:#ffb454;--ink:#2b1303;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,nav button{font-family:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 28px;flex-wrap:wrap}
+h1{font-size:23px;margin:0 20px 0 0}
+nav{display:flex;gap:4px;margin-right:auto}
+button,input{font:inherit;color:inherit;border-radius:8px;border:1px solid transparent}
+button{cursor:pointer;padding:9px 16px;background:none}
+nav button{color:var(--dim)}
+nav button:hover{color:var(--text)}
+nav button[aria-current]{color:var(--text);background:var(--panel)}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.quiet{border-color:var(--line)}
+.quiet:hover,.quiet[aria-pressed=true]{background:var(--line)}
+.go{background:var(--sun);color:var(--ink);font-weight:600}
+.go:hover{background:#ffc67d}
+button:disabled{opacity:.6;cursor:default}
+input{background:#061a1c;border-color:#3b6e6e;padding:9px 12px;width:100%;min-width:0}
+input::placeholder{color:#8aaba5}
+main{max-width:1120px;margin:0 auto;padding:0 28px 80px}
+h2{font-size:30px;line-height:1.15;margin:0 0 18px}
+.hero{background:url(scene.svg) right bottom/cover;border-radius:16px;padding:34px;min-height:250px;display:flex;align-items:center}
+.hero>div{width:min(430px,100%)}
+.hero h2{font-size:38px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.row{display:flex;gap:8px}
+.note,.banner{background:#3a2c14;color:#ffe2b8;border-radius:8px;padding:10px 16px;margin:16px 0 0}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1064px;margin:0 auto 14px}
+.tools{display:flex;gap:8px;margin:22px 0 8px}
+.tools input{flex:1}
+.tools button{white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:44px 1fr 150px auto;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+#list h3{margin:0;font-size:19px}
+#list p{margin:0;color:var(--dim);overflow-wrap:anywhere}
+.star{width:44px;height:44px;padding:0;font-size:22px;color:var(--dim)}
+.star[aria-pressed=true]{color:var(--sun)}
+.stat{color:var(--dim);font-variant-numeric:tabular-nums}
+.stat.on{color:#8fe3b0}.stat.off{color:#ffab98}
+.empty{padding:36px 0;color:var(--dim)}
+#news,#settings{max-width:640px;padding-top:24px}
+article{padding:18px 0;border-bottom:1px solid var(--line)}
+article h3{margin:0;font-size:20px}article p{margin:6px 0 0;white-space:pre-line}time,.hint{color:var(--dim);font-size:14px}
+#prefs label{margin-top:20px}.hint{margin:6px 0 0}#prefs .go{margin-top:26px}#ver{margin-top:30px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--text);color:#08282b;border-radius:8px;padding:11px 18px;max-width:min(560px,90vw);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+@media(max-width:700px){header,main{padding-left:16px;padding-right:16px}.hero{padding:24px;background-image:linear-gradient(#08282bd9,#08282bd9),url(scene.svg)}.hero h2{font-size:30px}.tools{flex-wrap:wrap}.tools input{flex-basis:100%}
+#list li{grid-template-columns:44px 1fr auto;gap:10px}.stat{grid-column:2;grid-row:2}#list .go{grid-column:3;grid-row:1}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#solo{margin-top:12px;background:#071f22b3}
+.setup{display:flex;align-items:center;gap:16px;margin-top:16px;padding:14px 18px;background:var(--panel);border-radius:12px}
+#checks{display:flex;flex-wrap:wrap;gap:8px 24px;margin-right:auto}
+#checks .ok{color:#8fe3b0}#checks .bad{color:#ffab98}#checks small{display:block;color:var(--dim)}
+.setup button{white-space:nowrap}
+#where{white-space:pre-line;overflow-wrap:anywhere}
+.check{display:flex;align-items:center;gap:10px}.check input{width:18px;height:18px;margin:0;accent-color:var(--sun)}
+@media(max-width:700px){.setup{flex-direction:column;align-items:flex-start}}

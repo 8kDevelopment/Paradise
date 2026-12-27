@@ -239,7 +239,7 @@ func load() {
 	}
 	if !isFile(app.Vodka) {
 		l := os.Getenv("LOCALAPPDATA")
-		app.Vodka = first(filepath.Join(here, "vodka.exe"), first(app.Built[:]...), filepath.Join(l, "Programs", "VODKA", "vodka.exe"),
+		app.Vodka = first(filepath.Join(here, "vodka.exe"), filepath.Join(here, "vodka-win64", "vodka.exe"), filepath.Join(filepath.Dir(here), "vodka-win64", "vodka.exe"), first(app.Built[:]...), filepath.Join(l, "Programs", "VODKA", "vodka.exe"),
 			filepath.Join(l, "vodka", "vodka.exe"), filepath.Join(l, "vodka-continued", "vodka-continued.exe"), filepath.Join(os.Getenv("ProgramFiles"), "VODKA", "vodka.exe"), `C:\Games\VODKA\vodka.exe`)
 	}
 	if app.Game == "" || app.Vodka == "" {
@@ -1207,7 +1207,7 @@ func play() {
 	if len(files) == 0 || app.Opt.VSync || app.Opt.Unlock || app.Opt.Limit > 0 {
 		rate = frameCap(app.Profile, app.FrameGen, app.Opt)
 	}
-	env := os.Environ()
+	env := joinEnv(os.Environ(), os.Getenv("LOCALAPPDATA"), time.Now())
 	if os.Getenv("LARP_DATA_DIR") == "" { // the saves shown in Paradise are the ones the game loads
 		env = append(env, "LARP_DATA_DIR="+activeRoot(roots()))
 	}
@@ -2192,6 +2192,19 @@ func proc(h, m, w, l uintptr) uintptr {
 		if w == linkMods || w == linkHome {
 			openLink(int(w))
 		}
+		if w == linkPlay {
+			switch {
+			case app.Busy == "game":
+				app.Status, app.Bad = "The game is already running. Close it first, then press Play again.", true
+			case app.Busy != "":
+				app.Status, app.Bad = "Paradise is still busy. Wait until it is done, then press Play again.", true
+			case app.Game == "" || app.Vodka == "":
+				openTab(tabFiles)
+				ready()
+			default:
+				play()
+			}
+		}
 		redraw()
 		return 0
 	case wmDone:
@@ -2230,6 +2243,13 @@ func main() {
 				pPost.Call(h, wmLink, uintptr(link), 0)
 				return
 			}
+		}
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--play" {
+		if h, _, _ := pFind.Call(0, 0, uintptr(unsafe.Pointer(w16("ParadiseLauncher"))), 0); h != 0 {
+			u32.NewProc("SetForegroundWindow").Call(h)
+			pPost.Call(h, wmLink, linkPlay, 0)
+			return
 		}
 	}
 	debug.SetGCPercent(50) // a few MB of data, so keep the footprint small

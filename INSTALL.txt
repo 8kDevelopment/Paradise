@@ -1,0 +1,138 @@
+INSTALL AND SET UP PARADISE AND PARADISEMP
+
+WHAT EACH PART IS FOR
+
+- Paradise (Paradise.exe): The launcher. It sets graphics, FPS, mods and saves, then starts the game: Paradise.zip
+- ParadiseMP (ParadiseMP.exe): The server launcher. Pick a server, and it starts the game through Paradise: ParadiseMP.zip, Paradise is already in it
+- Engine (vodka.exe): Runs the game on Windows. Paradise Core is our version: Paradise Core, version 8 (https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v8). Intel Arc: version 14 TEST (https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v14)
+- Multiplayer mod (sixm.dll and sixm_host.dll): FasterMP. It does the online part inside the game. Made by other people, not included: From its own makers
+- The game: Not included, and we can't help you find it. You need your own copy
+
+Only want to play alone? You need Paradise, the engine and your game. ParadiseMP and the mod are only for servers.
+
+BEFORE YOU START
+
+- Windows 10 or 11, 64-bit, with the newest graphics driver. Intel Arc needs 32.0.101.9261 or newer.
+- 16 GB of memory or more is best. With less, let Windows manage the page file and keep 20 GB free on the system drive.
+- Always extract a zip first (right-click, Extract All). Never open a program from inside the zip.
+- Windows may show a SmartScreen warning, because the programs are not code signed. Only download them from github.com/8kDevelopment/Paradise.
+
+PART 1: INSTALL PARADISE
+
+1. Extract the engine, for example to D:\Games\Paradise-Core.
+2. Extract Paradise.zip and put Paradise.exe in that same folder. Replace the older one if Windows asks.
+3. Open Paradise.exe.
+4. Go to Settings, Files. Choose your game file game_scarlett_master.exe, and vodka.exe if it was not found by itself.
+5. Go to System, Tools and press Check at Runtime files. It downloads files the engine needs.
+6. Press Build shaders once and let it finish. The first time takes a while.
+7. Press Play.
+
+Updating: close Paradise and replace Paradise.exe. Your settings, saves and mods stay.
+
+PART 2: CHOOSE YOUR SETTINGS
+
+Settings, Graphics
+
+- Balanced: Start here
+- Highest FPS: Slow PCs and old processors. Emptier streets and a shorter view
+- Steady 30: An even 30 FPS without generated frames
+- Low delay: The quickest controls, without generated frames
+
+- Resolution: 1920x1080 is a good start. Lower gives more FPS.
+- Frame generation makes extra frames, so the game looks smoother. Turn it off if the controls feel slow.
+- Frame generation type: leave it on Auto. Paradise picks DLSS, FSR or XeSS for your card.
+- FPS limit: Auto follows your preset. You can also pick 30, 60, 120, 240 or 260.
+- V-Sync 60 FPS: turn it on if the picture tears.
+
+Settings, Game
+
+- Load mods: must be on for multiplayer.
+- Keyboard and mouse: turn it on if you don't use a controller.
+- Fast loading: quicker start, but new places may stutter once.
+
+In the game, F10 opens the engine's own graphics menu.
+
+PART 3: INSTALL PARADISEMP
+
+Do Part 1 first, so the game starts alone.
+
+1. Extract ParadiseMP.zip.
+2. Put ParadiseMP.exe and Paradise.exe in your engine folder. Your engine folder is called vodka-win64? Then you can also keep the ParadiseMP folder next to it.
+3. Put sixm.dll and sixm_host.dll in the mods folder of the engine, directly, without another folder inside.
+4. Open ParadiseMP.exe and look at the four checks:
+
+- Paradise: Put Paradise.exe in the same folder as ParadiseMP.exe
+- Engine: Open Paradise and choose vodka.exe in Settings, Files
+- Game: Open Paradise and choose your game file in Settings, Files
+- Multiplayer mod: Check the two mod files, and that Load mods is on in Paradise
+
+5. Press Play without a server once to see that everything works.
+
+PART 4: JOIN A SERVER
+
+- From the list: press Play. If the owner added the server's fingerprint, and the server is on FasterMP's public list, the game joins by itself.
+- By address or invite code: type host:port or a code like sixm-ab12-cd34-ef56 and press Connect.
+- Not joined by itself? In the game press F8, open Direct connect and enter the address. ParadiseMP already copied it.
+
+The mod asks for your player name in the game. Your mod needs the same version as the server.
+
+PART 5: SHOW YOUR OWN SERVERS (FOR SERVER OWNERS)
+
+Until you do this, ParadiseMP shows three example servers that can't be joined.
+
+1. Copy feed.example.json and rename the copy to feed.json. Fill in your servers and news.
+2. Put it on a web address that starts with https://.
+3. Make a file named paradise.json next to ParadiseMP.exe:
+
+
+{
+  "feed_url": "https://your-site.com/feed.json",
+  "website": "https://your-site.com"
+}
+
+
+4. Give your players both files.
+
+One server in feed.json looks like this:
+
+
+{
+  "name": "Paradise Roleplay (free roam)",
+  "address": "play.yourserver.com:30120",
+  "description": "Our main server",
+  "tags": ["roleplay"],
+  "max_players": 64,
+  "status_url": "",
+  "fingerprint": "",
+  "mode": "free"
+}
+
+
+- address: host:port, or an invite code
+- fingerprint: The 64 letters and digits of the server's certificate. Leave it empty if you don't have it: players then join with F8
+- mode: free if the name on the public list ends in "(free roam)", story if it ends in "(story mode)", else any
+- max_players: The number of places
+- status_url: Optional: a page that answers {"players": 7, "max_players": 64}
+
+Want an update notice in ParadiseMP? Set update.version in the feed to the new number and update.url to your download page.
+
+IF SOMETHING GOES WRONG
+
+- "Paradise is open from inside the zip": Extract the whole zip first
+- "The game file is wrong": Choose game_scarlett_master.exe in Settings, Files
+- Low FPS: Highest FPS preset, and a lower resolution in Settings, Graphics
+- Game closes while loading: Close other programs. Use fewer mods. Press Check in System, Tools
+- Light or colors are broken on Intel Arc: Version 14 TEST of the engine, then press Build shaders once
+- F8 does nothing: Load mods is off, or the two mod files are in the wrong folder
+- A server refuses you: Your FasterMP has another version than the server
+- A new version is worse: System, Updates, DOWNGRADE
+
+Where the logs are: %LocalAppData%\Paradise\paradise.log (last game) and %AppData%\ParadiseMP\launcher.log.
+Send them with your question, together with your graphics card, processor and memory.
+
+NOT TESTED YET
+
+- ParadiseMP 0.2.0 opens on Windows and finds all four parts. Joining a real server through it has not been confirmed yet.
+- Engine version 14 for Intel Arc has not been confirmed on an Arc card yet.
+
+This is a fan project. It is not connected to Rockstar Games or Take-Two.

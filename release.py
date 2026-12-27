@@ -36,7 +36,7 @@ crlf = lambda p: open(p, encoding='utf8').read().replace('\n', '\r\n')
 with zipfile.ZipFile(os.path.join(out, 'Paradise.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     z.write(exe, 'Paradise/Paradise.exe')
     z.writestr('Paradise/README.txt', crlf('README.txt').replace('VERSION', new))
-    for f in ('CHANGELOG.txt', 'update.txt'): z.writestr('Paradise/' + f, crlf(f))
+    for f in ('CHANGELOG.txt', 'INSTALL.txt', 'update.txt'): z.writestr('Paradise/' + f, crlf(f))
     z.write('LICENSE', 'Paradise/LICENSE.txt')
 with zipfile.ZipFile(os.path.join(out, 'Paradise-source.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(glob.glob('*.go') + glob.glob('*.txt') + glob.glob('*.py') + glob.glob('*.html') + glob.glob('assets/*') + glob.glob('tools/*') + glob.glob('fonts/*') + ['go.mod', 'LICENSE', 'rsrc_windows_amd64.syso']):

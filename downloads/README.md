@@ -4,7 +4,9 @@
 
 | File | What it is |
 |---|---|
-| [Paradise-1.20.0.zip](paradise/Paradise-1.20.0.zip) | **Newest version** |
+| [Paradise-1.21.0.zip](paradise/Paradise-1.21.0.zip) | **Newest version** |
+| [Paradise-1.21.0-source.zip](paradise/Paradise-1.21.0-source.zip) | Its source code |
+| [Paradise-1.20.0.zip](paradise/Paradise-1.20.0.zip) | Older version |
 | [Paradise-1.20.0-source.zip](paradise/Paradise-1.20.0-source.zip) | Its source code |
 | [Paradise-1.19.0.zip](paradise/Paradise-1.19.0.zip) | Older version |
 | [Paradise-1.19.0-source.zip](paradise/Paradise-1.19.0-source.zip) | Its source code |
@@ -13,6 +15,13 @@
 | [Paradise-early-25-Dec.zip](paradise/Paradise-early-25-Dec.zip) | Early build without a version number. It has the features of 1.5.0 |
 
 The zips of the other versions were not kept. What they changed is in [CHANGELOG.md](../CHANGELOG.md).
+
+## ParadiseMP, the server launcher
+
+| File | What it is |
+|---|---|
+| [ParadiseMP-0.2.0.zip](paradisemp/ParadiseMP-0.2.0.zip) | **Newest version**, with Paradise 1.21.0 in it |
+| [ParadiseMP-0.2.0-source.zip](paradisemp/ParadiseMP-0.2.0-source.zip) | Its source code |
 
 ## Paradise Core, the engine
 

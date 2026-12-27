@@ -1,0 +1,5 @@
+{
+  "feed_url": "",
+  "website": "",
+  "default_args": "--connect {address} --name {name}"
+}

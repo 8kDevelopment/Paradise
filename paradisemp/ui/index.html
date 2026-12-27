@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="paradise" content="__TOKEN__">
+<title>ParadiseMP</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="" width="44" height="44">
+  <h1>ParadiseMP</h1>
+  <nav aria-label="Main">
+    <button data-view="servers" aria-current="page">Servers</button>
+    <button data-view="news">News</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <button id="website" class="quiet" hidden>Website</button>
+</header>
+<div id="update" class="banner" hidden><span></span><button class="quiet">Get the update</button></div>
+<main>
+  <section id="servers">
+    <div class="hero">
+      <div><h2>Pick a server and play</h2>
+      <form id="direct"><label for="addr">Connect by address or invite code</label>
+        <div class="row"><input id="addr" placeholder="play.yourserver.com:30120" autocomplete="off" spellcheck="false"><button class="go">Connect</button></div>
+      </form>
+      <button id="solo" class="quiet">Play without a server</button></div>
+    </div>
+    <div id="setup" class="setup">
+      <ul id="checks"></ul>
+      <button id="paradise" class="quiet">Graphics and game settings</button>
+    </div>
+    <p id="example" class="note" hidden>These are placeholder servers. Set your feed address to show your own.</p>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search servers" aria-label="Search servers">
+      <button id="favs" class="quiet" aria-pressed="false">Favorites only</button>
+      <button id="refresh" class="quiet">Refresh</button>
+    </div>
+    <ul id="list"></ul>
+  </section>
+  <section id="news" hidden><h2>News</h2><div id="stories"></div></section>
+  <section id="settings" hidden>
+    <h2>Settings</h2>
+    <form id="prefs">
+      <p class="hint">ParadiseMP starts the game through Paradise. Graphics, mods, saves and the game file are set there.</p>
+      <p id="where" class="hint"></p>
+      <label class="check"><input id="custom" type="checkbox"> Start another program instead of Paradise</label>
+      <div id="own" hidden>
+        <label for="pname">Player name</label><input id="pname" maxlength="32" autocomplete="off">
+        <label for="gpath">Program</label><input id="gpath" placeholder="C:\Games\MyGame\game.exe" spellcheck="false" autocomplete="off">
+        <label for="gargs">Launch options</label><input id="gargs" spellcheck="false" autocomplete="off">
+        <p class="hint">{address} becomes the server address and {name} becomes your player name.</p>
+      </div>
+      <button class="go">Save settings</button>
+    </form>
+    <p class="hint" id="ver"></p>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

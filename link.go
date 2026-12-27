@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Paradise Core's launcher has two buttons that open these links. A web page could open them too,
@@ -15,6 +16,7 @@ const (
 	linkNone = iota
 	linkMods
 	linkHome
+	linkPlay // only for --play, which other programs on this PC use. No link gives it
 )
 
 func linkAction(s string) int {
@@ -104,4 +106,24 @@ func offerCore(using, here, refused, appData, temp string) string {
 		}
 	}
 	return ""
+}
+
+// joinFile is where ParadiseMP leaves the server to join, for the multiplayer mod in the mods folder.
+func joinFile(local string) string {
+	return filepath.Join(local, "larp", "mods-data", "sixm", "launch-join.txt")
+}
+
+// joinEnv tells the mod to read that file, but only for a request that is still fresh: the mod drops
+// one older than 15 minutes, and without a request it must start the normal way.
+func joinEnv(env []string, local string, now time.Time) []string {
+	out := make([]string, 0, len(env)+1)
+	for _, e := range env {
+		if k, _, _ := strings.Cut(e, "="); !strings.EqualFold(k, "SIXM_LAUNCH_JOIN") {
+			out = append(out, e)
+		}
+	}
+	if st, err := os.Stat(joinFile(local)); local != "" && err == nil && st.Mode().IsRegular() && st.Size() <= 512 && now.Sub(st.ModTime()) < 14*time.Minute {
+		out = append(out, "SIXM_LAUNCH_JOIN=1")
+	}
+	return out
 }

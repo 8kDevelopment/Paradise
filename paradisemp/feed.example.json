@@ -1,0 +1,48 @@
+{
+  "servers": [
+    {
+      "name": "Paradise Roleplay (free roam)",
+      "address": "play.example.invalid:30120",
+      "description": "Placeholder. Put your main server here.",
+      "tags": [
+        "roleplay"
+      ],
+      "max_players": 64,
+      "status_url": "",
+      "fingerprint": "",
+      "mode": "free"
+    },
+    {
+      "name": "Paradise Freeroam",
+      "address": "free.example.invalid:30120",
+      "description": "Placeholder. A second server, if you run one.",
+      "tags": [
+        "freeroam"
+      ],
+      "max_players": 32,
+      "status_url": ""
+    },
+    {
+      "name": "Paradise Test Island",
+      "address": "test.example.invalid:30120",
+      "description": "Placeholder. Try new scripts here first.",
+      "tags": [
+        "testing"
+      ],
+      "max_players": 16,
+      "status_url": ""
+    }
+  ],
+  "news": [
+    {
+      "title": "Welcome to ParadiseMP",
+      "date": "2026-12-27",
+      "body": "This is sample news. Host your own feed file and it will appear here."
+    }
+  ],
+  "update": {
+    "version": "0.2.0",
+    "url": "",
+    "notes": ""
+  }
+}

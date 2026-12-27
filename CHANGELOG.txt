@@ -1,5 +1,10 @@
 PARADISE - WHAT CHANGED IN EACH VERSION
 
+1.21.0
+- Works with ParadiseMP: pick a server there and it starts the game through Paradise with your settings
+- If Paradise is already open, Play in ParadiseMP uses that window and does not open a second one
+- Finds the engine by itself when Paradise is next to your vodka-win64 folder
+
 1.20.0
 - Intel Arc B570 and B580: the game's light passes run one after another, so the light does not fall apart. This also helps the Arc engine you already have
 - Intel Arc: Global Illumination stays at Medium or High. Low made the light flash and Ultra broke it up

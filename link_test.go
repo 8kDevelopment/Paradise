@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLinks(t *testing.T) {
@@ -131,5 +132,24 @@ func TestSameConsole(t *testing.T) {
 	a := strings.Join(launchArgs("g", Options{}), " ")
 	if !strings.Contains(a, "--console series-s") || !strings.Contains(shaderArgs(false), "--console series-s") || strings.Contains(shaderArgs(true), "console") {
 		t.Fatal(a, shaderArgs(false))
+	}
+}
+
+func TestJoinEnv(t *testing.T) {
+	d, now := t.TempDir(), time.Now()
+	has := func(at time.Time) bool {
+		e := joinEnv([]string{"A=1", "sixm_launch_join=1"}, d, at)
+		if e[0] != "A=1" || len(e) > 2 {
+			t.Fatal(e)
+		}
+		return len(e) == 2 && e[1] == "SIXM_LAUNCH_JOIN=1"
+	}
+	if has(now) {
+		t.Fatal("no request, but asked to join")
+	}
+	os.MkdirAll(filepath.Dir(joinFile(d)), 0o755)
+	os.WriteFile(joinFile(d), []byte("h:1 x free"), 0o644)
+	if !has(now) || has(now.Add(20*time.Minute)) {
+		t.Fatal("fresh and old requests are mixed up")
 	}
 }
