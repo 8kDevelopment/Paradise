@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 1.22.0
+
+### What changed
+- Crash reports: when the game crashes, Paradise saves one zip with the reason, the game log, your settings, mods and PC. Send it and we can find the fault
+- It says in plain words what most likely happened and what to try
+- Also when Paradise itself crashes, or when the PC goes down while you play
+- System, Tools, Crash report: save one at any time, for a broken picture, low FPS or a frozen game
+- Your name, PC name, IP addresses and passwords are taken out. Nothing is sent by itself
+
 ## 1.21.0
 
 ### What changed

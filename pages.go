@@ -129,7 +129,7 @@ func layout(a *App) map[int]box {
 		}
 	case 5:
 		for i := range tools {
-			m[hTool+i] = rowBox(pageY+float64(i)*62, 58)
+			m[hTool+i] = rowBox(pageY+float64(i)*56, 52)
 		}
 	case tabSix:
 		m[hLocal], m[hSixWeb] = box{left, pageY, 150, 34}, box{left + 150, pageY, 150, 34}
@@ -426,8 +426,8 @@ func (c *Canvas) paint(a *App) {
 					}
 				}
 			}
-			c.label("bold", b.x+14, b.y+9, tr(x.Name), cText, 520)
-			c.label("small", b.x+14, b.y+31, l, cDim, 540)
+			c.label("bold", b.x+14, b.y+6, tr(x.Name), cText, 520)
+			c.label("small", b.x+14, b.y+28, l, cDim, 540)
 			act(b, id, x.Button, on)
 		}
 	case tabSix:

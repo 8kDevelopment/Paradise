@@ -165,8 +165,11 @@ ParadiseMP has a **Host** page. It runs FasterMP servers, the ones ParadiseMP pl
 | A server refuses you | Your FasterMP has another version than the server |
 | A new version is worse | System, Updates, DOWNGRADE |
 
-**Where the logs are:** `%LocalAppData%\Paradise\paradise.log` (last game) and `%AppData%\ParadiseMP\launcher.log`.
-Send them with your question, together with your graphics card, processor and memory.
+**Send a crash report:** when the game crashes, Paradise 1.22.0 and newer saves a zip and offers to show it. Send that zip, and write what you were doing.
+Broken picture, low FPS or a frozen game? Press **Save** at Crash report in System, Tools, and send the zip with a screenshot.
+Your name, PC name, IP addresses and passwords are taken out. The zips are in `%LocalAppData%\Paradise\Crash reports`. Nothing is sent by itself.
+
+For ParadiseMP, also send `%AppData%\ParadiseMP\launcher.log`.
 
 ## Not tested yet
 

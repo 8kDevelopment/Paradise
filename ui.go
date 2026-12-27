@@ -74,7 +74,7 @@ const (
 	hGenUp   = 49
 	hRes     = 45 // four resolutions
 	hBak     = 50 // five restore rows
-	hTool    = 60 // five tools
+	hTool    = 60 // eight tools
 	hBackNow = 70
 	hBackDir = 71
 	hMine    = 72
@@ -198,6 +198,7 @@ var tools = []tool{
 	{"Last game log", "%LOCALAPPDATA%\\Paradise\\paradise.log", "Open"},
 	{"Language", "", "Change"},
 	{"Key bindings", "Change your keys, even while you play.", "Open"},
+	{"Crash report", "Saves a zip you can send when something goes wrong. Private data is taken out.", "Save"},
 }
 
 // step moves the keyboard focus through the window, row by row.

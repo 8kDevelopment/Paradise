@@ -1094,6 +1094,9 @@ func useTool(i int) {
 	case 6:
 		openBindings()
 		return
+	case 7:
+		askReport()
+		return
 	}
 	if i == 5 {
 		app.Tab = tabLang
@@ -1235,6 +1238,7 @@ func play() {
 		pShow.Call(hwnd, 6)
 	}
 	keepSocket(uint32(cmd.Process.Pid))
+	startedPlaying(cmd.Process.Pid, app.Vodka)
 	start := time.Now()
 	go func() {
 		cmd.Wait()
@@ -1537,6 +1541,10 @@ func finished(r result) {
 	if finishedWeb(r) {
 		return
 	}
+	if r.kind == "report" {
+		reported(r)
+		return
+	}
 	if r.kind == "mods" { // may arrive during a game, so it leaves the rest alone
 		app.Loading = false
 		if m, ok := r.data.([]Mod); ok && r.err == nil {
@@ -1764,6 +1772,13 @@ func finished(r result) {
 		}
 	}
 	if r.kind == "game" {
+		os.Remove(playingFile())
+		if crashed(r.code, readEnds(filepath.Join(dataDir, "paradise.log"), 1<<20)) {
+			start := time.Now().Add(-r.took)
+			c := snapshot(whyGame, start)
+			c.Code, c.Coded, c.Took = r.code, true, r.took
+			report(c, start, 2*time.Second)
+		}
 		playing.Store(false)
 		pAwake.Call(0x80000000)
 		pending = false
@@ -1818,6 +1833,7 @@ func sample() {
 	}
 	if app.Busy == "game" {
 		sess.add(app.CPU, app.GPU)
+		peakVRAM, peakRAM = max(peakVRAM, app.VRAM), max(peakRAM, app.RAM)
 		whilePlaying()
 	}
 }
@@ -2252,6 +2268,7 @@ func main() {
 			return
 		}
 	}
+	left, leftAt := watchSelf()
 	debug.SetGCPercent(50) // a few MB of data, so keep the footprint small
 	runtime.GOMAXPROCS(2)
 	dc, _, _ := pGetDC.Call(0)
@@ -2299,6 +2316,7 @@ func main() {
 	}
 	registerLink()
 	afterStart()
+	lookBack(left, leftAt)
 	if a := hw.advice(app.Vodka); a != "" && app.Game != "" && app.Vodka != "" {
 		app.Status = a
 	}

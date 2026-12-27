@@ -2,6 +2,11 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.4.1
+### Changed
+- Comes with Paradise 1.22.0, which saves a crash report when the game crashes
+- ParadiseMP itself works the same as 0.4.0
+
 ## 0.4.0
 ### Added
 - Database tab: see the server's databases, back them up, go back to an older copy
