@@ -1180,10 +1180,10 @@ func play() {
 			return
 		}
 	}
-	if offerArc() || goodDriver() || goodMemory() || missingFiles(play) || missingGen() || arcShaders() {
+	if offerArc() || goodDriver() || goodMemory() || missingFiles(play) || missingGen() || arcShaders() || fullMemory() {
 		return
 	}
-	offerReal()
+	startReal()
 	useArcEnv(hw, app.Vodka)
 	closeWeb()
 	closeSite()
@@ -1391,15 +1391,15 @@ func setReal(on bool) {
 	}
 }
 
-// offerReal tells the owner of an Arc card once about Real FPS.
-func offerReal() {
-	if !isArc(hw) || app.Opt.Real || told("real fps") {
+// startReal switches Real FPS on once for every Intel Arc card. Players with 10 real FPS had 3x generated frames
+// on, and those hold a whole real frame back, which is most of the delay they feel.
+func startReal() {
+	if !isArc(hw) || told("real on") || app.Opt.Real {
 		return
 	}
-	if ask("Do you want more real FPS on your Intel Arc card?\n\nReal FPS mode turns generated frames off, uses lighter effects and lets XeSS build the picture from a smaller one. The picture gets softer. On an Arc B570 that made 20 real FPS we expect about 30. This is an estimate, not a promise.\n\nIt also replaces heavy choices you made with F10. You can switch it any time in Settings, Graphics.") {
-		setReal(true)
-		save()
-	}
+	setReal(true)
+	save()
+	tell("Real FPS is now on for your Intel Arc card.\n\nGenerated frames are off, so the controls answer faster. Effects are lighter, so the game itself makes more frames.\n\nWant a sharper picture? Set Upscaling quality to Quality or Ultra quality in Settings, Graphics. That costs FPS. You can switch Real FPS off there too.")
 }
 
 // arcNews offers a newer Paradise Core for Intel Arc to players who use it.
@@ -1466,6 +1466,21 @@ func goodDriver() bool {
 	app.Status = "Install the newest Intel driver, restart the PC, then press Play."
 	return true
 }
+
+// fullMemory names the programs that take the memory the game needs. It returns true when the player wants to close them first.
+func fullMemory() bool {
+	if hw.RAM == 0 || hw.RAM > 20 || askedMemory {
+		return false
+	}
+	free, big := freeRAM(), bigPrograms()
+	if free == 0 || free > 9 || len(big) == 0 {
+		return false
+	}
+	askedMemory = true
+	return !ask(fmt.Sprintf("Only %.1f GB of memory is free, and this game needs about 10 GB. When it runs out, the game stutters and real FPS drop.\n\nThese programs use the most:\n%s\n\nPress No to close them first. Press Yes to play now.", free, strings.Join(big, "\n")))
+}
+
+var askedMemory bool
 
 // goodMemory explains a page file that is too small for this game. It returns true when Windows' settings open.
 func goodMemory() bool {
@@ -1820,6 +1835,9 @@ func finished(r result) {
 			}
 			xess, good := xessReport(log)
 			switch {
+			case r.code != 0 && gpuLost(log) && app.Opt.Full:
+				app.Opt.Full = false
+				fail("The Intel driver stopped the game, so Full Arc GPU use was switched off. Press Play to try again.")
 			case r.code != 0 && gpuLost(log):
 				fail("The Intel driver stopped the game. Choose XeSS 2x or frame generation Off, and use an engine with Arc support. Details are in paradise.log.")
 			case xess != "" && !good:
@@ -1925,7 +1943,17 @@ func click(id int) {
 	case id == hReal:
 		setReal(!app.Opt.Real)
 	case id == hOpt+4 && isArc(hw):
-		app.Status, app.Bad = "Async compute stays off on Intel Arc. It crashes there and gives no FPS.", false
+		app.Opt.Full = !app.Opt.Full
+		app.Status, app.Bad = "Full Arc GPU use is off.", false
+		if app.Opt.Full {
+			app.Status = "Full Arc GPU use is on. If the game crashes with it, Paradise switches it off again."
+			if !newArc(app.Vodka) {
+				app.Status = "Full Arc GPU use needs version 16 of Paradise Core for Intel Arc. Get it in System, Versions."
+			}
+		}
+	case id == hScaleDn || id == hScaleUp:
+		app.Opt.stepScale(id == hScaleUp)
+		app.Status, app.Bad = scaleAbout(app.Opt), false
 	case id >= hOpt && id < hOpt+11:
 		o := &app.Opt
 		p := []*bool{&o.SkipIntro, &o.Mods, &o.RainFix, &o.WeatherFix, &o.Async, &o.RoadFix, &o.VSync, &o.StreamMem, &o.Unlock, &o.Pad, &o.SlowLoad}[id-hOpt]

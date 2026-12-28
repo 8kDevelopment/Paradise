@@ -115,6 +115,8 @@ const (
 	hLocal   = 160
 	hSixWeb  = 161
 	hReal    = 84
+	hScaleDn = 85
+	hScaleUp = 86
 	hDev     = 162
 	hDevOpen = 163
 	hNew     = 164

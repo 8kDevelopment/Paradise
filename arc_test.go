@@ -239,3 +239,61 @@ func TestNewArcEngine(t *testing.T) {
 		t.Error("ReBAR")
 	}
 }
+
+func TestArcPlay(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "vodka.exe")
+	arc := Hardware{GPU: "Intel(R) Arc(TM) B570 Graphics"}
+	all := Options{Real: true, Full: true}
+	if m := arcPlay(arc, exe, all); m != nil {
+		t.Error("the old engine", m)
+	}
+	os.WriteFile(filepath.Join(dir, arcTagFile), []byte("core-0.9.2-v16\n"), 0o644)
+	if m := arcPlay(arc, exe, all); m["LARP_RT"] != "gi" || m[overlapEnv] != "all" {
+		t.Error(m)
+	}
+	if m := arcPlay(arc, exe, Options{}); len(m) != 0 {
+		t.Error(m)
+	}
+	if m := arcPlay(Hardware{GPU: "NVIDIA GeForce RTX 5050"}, exe, all); m != nil {
+		t.Error(m)
+	}
+	old := hw
+	defer func() { hw = old }()
+	hw = arc
+	n := 0
+	for _, e := range launchEnv([]string{overlapEnv + "=skinning"}, exe, all, "", false) {
+		if strings.HasPrefix(e, overlapEnv+"=") {
+			n++
+			if e != overlapEnv+"=all" {
+				t.Error(e)
+			}
+		}
+	}
+	if n != 1 {
+		t.Error("set", n, "times")
+	}
+	if m := realFPS(map[string]string{}, Options{Real: true, Scale: "ultra quality"}, arc); m["upscaler_mode"] != "ultra quality" || m["tree_quality"] != "low" {
+		t.Error(m)
+	}
+	var o Options
+	for range 9 {
+		o.stepScale(true)
+	}
+	if o.Scale != "ultra quality" {
+		t.Error(o.Scale)
+	}
+	for range 9 {
+		o.stepScale(false)
+	}
+	if o.Scale != "" {
+		t.Error(o.Scale)
+	}
+}
+
+func TestLargest(t *testing.T) {
+	got := largest(map[string]uint64{"a": 2 << 30, "b": 100 << 20, "c": 3 << 30, "d": 500 << 20, "e": 1 << 30, "f": 600 << 20})
+	if strings.Join(got, "|") != "c: 3.0 GB|a: 2.0 GB|e: 1.0 GB|f: 0.6 GB" {
+		t.Error(got)
+	}
+}

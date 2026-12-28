@@ -45,6 +45,7 @@ Only want to play alone? You need Paradise, the engine and your game. ParadiseMP
 - **Resolution:** 1920x1080 is a good start. Lower gives more FPS.
 - **Frame generation** makes extra frames, so the game looks smoother. Turn it off if the controls feel slow.
 - **Frame generation type:** leave it on Auto. Paradise picks DLSS, FSR or XeSS for your card.
+- **Upscaling quality:** Ultra performance gives the most FPS, Ultra quality the sharpest picture. Auto follows your preset, or picks the most FPS when Real FPS is on.
 - **Real FPS:** no generated frames and a lighter, softer picture, so the game itself makes more frames. Try it when the game feels slow.
 - **FPS limit:** Auto follows your preset. You can also pick 30, 60, 120, 240 or 260.
 - **V-Sync 60 FPS:** turn it on if the picture tears.
@@ -163,8 +164,9 @@ ParadiseMP has a **Host** page. It runs FasterMP servers, the ones ParadiseMP pl
 | Game closes while loading | Close other programs. Use fewer mods. Press Check in System, Tools |
 | `yours is build ...` or `HTTP 451` when you join a server | Your FasterMP mod is too old and can no longer update itself. Close the game, open the FasterMP launcher from [fastermp.app](https://fastermp.app/download), choose the engine folder you play with and install again. ParadiseMP 0.5.0 warns you before you join |
 | Server console: `took longer than 500 ms: stopped` | The PC is too busy with the game. Stop the server, update to ParadiseMP 0.5.0 and start it again. If it stays, choose a frame limit in Paradise |
-| Few real FPS on Intel Arc | Settings, Graphics, Real FPS. Still too few? Choose 1664x936 in Settings, Graphics |
+| Few real FPS on Intel Arc | Settings, Graphics: switch Real FPS on and set Upscaling quality to Auto. Still too few? Choose 1664x936 in Settings, Graphics |
 | The game crashes after a change in the F10 menu | Get the newest engine in System, Versions, and leave that setting alone while you play |
+| The controls react late | Switch Frame generation off, or Real FPS on, in Settings, Graphics. Generated frames below about 25 real FPS add a lot of delay |
 | Very low FPS on Intel Arc | Switch on Resizable BAR in the BIOS of the PC, use Intel driver 32.0.101.9261 or newer, get the newest Paradise Core for Intel Arc in Paradise under System, Versions, and switch on Real FPS in Settings, Graphics |
 | Light or colors are broken on Intel Arc | Press Play in Paradise 1.23.0 or newer and press Yes when it offers Paradise Core for Intel Arc. Then press Build shaders once |
 | F8 does nothing | Load mods is off, or the two mod files are in the wrong folder |

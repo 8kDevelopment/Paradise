@@ -28,20 +28,35 @@ var optNames = [11][2]string{
 	{"Fast loading", "Quicker start, may stutter"},
 }
 
+// fullName takes the place of Async compute, which Paradise never uses on Intel Arc.
+var fullName = [2]string{"Full Arc GPU use (test)", "More work at once on the card. Can crash"}
+
+func optName(i int) [2]string {
+	if i == 4 && isArc(hw) {
+		return fullName
+	}
+	return optNames[i]
+}
+
 func optOn(o Options) [11]bool {
-	return [11]bool{o.SkipIntro, o.Mods, o.RainFix, o.WeatherFix, o.Async && !isArc(hw), o.RoadFix, o.VSync, o.StreamMem, !o.Unlock, !o.Pad, !o.SlowLoad}
+	if isArc(hw) {
+		o.Async = o.Full
+	}
+	return [11]bool{o.SkipIntro, o.Mods, o.RainFix, o.WeatherFix, o.Async, o.RoadFix, o.VSync, o.StreamMem, !o.Unlock, !o.Pad, !o.SlowLoad}
 }
 
 // Rows of the Graphics page.
 const (
 	gRes   = rowsY
-	gHead  = rowsY + 46
-	gReal  = gHead + 32
-	gGen   = gReal + rowH
-	gType  = gGen + rowH
-	gLimit = gType + rowH
-	gCap   = gLimit + rowH
-	gSync  = gCap + rowH
+	graphH = 37.0 // one more row than the other pages
+	gScale = gRes + graphH
+	gHead  = gScale + graphH + 2
+	gReal  = gHead + 28
+	gGen   = gReal + graphH
+	gType  = gGen + graphH
+	gLimit = gType + graphH
+	gCap   = gLimit + graphH
+	gSync  = gCap + graphH
 )
 
 func rowBox(y, h float64) box { return box{left, y, mainW, h} }
@@ -60,12 +75,13 @@ func layout(a *App) map[int]box {
 			m[hP0+i] = box{left + float64(i)*256, presetY, 252, 48}
 		}
 		for i := range resolutions {
-			m[hRes+i] = box{R - 12 - 4*102 + float64(i)*102, gRes + 4, 102, 32}
+			m[hRes+i] = box{R - 12 - 4*102 + float64(i)*102, gRes + 3, 102, 31}
 		}
-		m[hReal], m[hFrameGen] = rowBox(gReal, rowH), rowBox(gGen, rowH)
-		m[hGenDn], m[hGenUp] = box{R - 216, gType + 3, 40, 34}, box{R - 52, gType + 3, 40, 34}
-		m[hLimDn], m[hLimUp] = box{R - 216, gLimit + 3, 40, 34}, box{R - 52, gLimit + 3, 40, 34}
-		m[hOpt+8], m[hOpt+6] = rowBox(gCap, rowH), rowBox(gSync, rowH)
+		m[hReal], m[hFrameGen] = rowBox(gReal, graphH), rowBox(gGen, graphH)
+		m[hGenDn], m[hGenUp] = box{R - 216, gType + 2, 40, 34}, box{R - 52, gType + 2, 40, 34}
+		m[hScaleDn], m[hScaleUp] = box{R - 216, gScale + 2, 40, 34}, box{R - 52, gScale + 2, 40, 34}
+		m[hLimDn], m[hLimUp] = box{R - 216, gLimit + 2, 40, 34}, box{R - 52, gLimit + 2, 40, 34}
+		m[hOpt+8], m[hOpt+6] = rowBox(gCap, graphH), rowBox(gSync, graphH)
 	case 1:
 		for i, o := range gameRows {
 			id := hOpt + o
@@ -214,10 +230,13 @@ func (c *Canvas) paint(a *App) {
 		}
 
 		o := a.Opt
-		c.line(rowBox(gRes, rowH), "Resolution", false, true)
+		c.line(rowBox(gRes, graphH), "Resolution", false, true)
 		for i, r := range resolutions {
 			c.choice(hits[hRes+i], r, o.Res == i, a.Hover == hRes+i)
 		}
+		sc := max(0, slices.Index(scales, o.Scale))
+		c.line(rowBox(gScale, graphH), "Upscaling quality", a.Hover == hScaleDn || a.Hover == hScaleUp, true)
+		c.stepper(a, box{R - 216, gScale + 2, 204, 34}, hScaleDn, hScaleUp, scaleName(o.Scale), sc, len(scales), true)
 		c.text("head", left+12, gHead+4, "FPS", cText)
 		toggle(hReal, "Real FPS", o.Real, true)
 		fg := profiles[a.Profile].FrameGen
@@ -227,8 +246,8 @@ func (c *Canvas) paint(a *App) {
 		if gi > 0 {
 			gen = genName(o.Gen)
 		}
-		c.line(rowBox(gType, rowH), "Frame generation type", a.Hover == hGenDn || a.Hover == hGenUp, fg && a.FrameGen)
-		c.stepper(a, box{R - 216, gType + 3, 204, 34}, hGenDn, hGenUp, gen, gi, len(list), fg && a.FrameGen)
+		c.line(rowBox(gType, graphH), "Frame generation type", a.Hover == hGenDn || a.Hover == hGenUp, fg && a.FrameGen)
+		c.stepper(a, box{R - 216, gType + 2, 204, 34}, hGenDn, hGenUp, gen, gi, len(list), fg && a.FrameGen)
 		at, lim := max(0, slices.Index(fpsLimits, o.Limit)), "Auto"
 		if o.Limit > 0 {
 			lim = strconv.Itoa(o.Limit)
@@ -236,8 +255,8 @@ func (c *Canvas) paint(a *App) {
 		if o.Unlock {
 			lim = "–"
 		}
-		c.line(rowBox(gLimit, rowH), "FPS limit", a.Hover == hLimDn || a.Hover == hLimUp, true)
-		c.stepper(a, box{R - 216, gLimit + 3, 204, 34}, hLimDn, hLimUp, lim, at, len(fpsLimits), true)
+		c.line(rowBox(gLimit, graphH), "FPS limit", a.Hover == hLimDn || a.Hover == hLimUp, true)
+		c.stepper(a, box{R - 216, gLimit + 2, 204, 34}, hLimDn, hLimUp, lim, at, len(fpsLimits), true)
 		toggle(hOpt+8, "Frame cap", !o.Unlock, true)
 		toggle(hOpt+6, "V-Sync 60 FPS", o.VSync, true)
 	case 1:
@@ -247,7 +266,7 @@ func (c *Canvas) paint(a *App) {
 			if i < 0 {
 				toggle(hBoost, "Game goes first", a.Boost, true)
 			} else {
-				toggle(hOpt+i, optNames[i][0], on[i], i != 4 || !isArc(hw))
+				toggle(hOpt+i, optName(i)[0], on[i], true)
 			}
 		}
 	case tabFiles:
@@ -544,15 +563,14 @@ func about(a *App) (name, text string) {
 			return "Frame generation type", genAbout(a.Opt.Gen)
 		}
 		return "Frame generation type", "Auto picks the best one for your card"
+	case h == hScaleDn || h == hScaleUp:
+		return "Upscaling quality", scaleAbout(a.Opt)
 	case h == hLimDn || h == hLimUp:
 		return "FPS limit", "Auto uses your profile"
 	case h == hBoost:
 		return "Game goes first", "Over background apps"
 	case h >= hOpt && h < hOpt+len(optNames):
-		n := optNames[h-hOpt]
-		if h == hOpt+4 && isArc(hw) {
-			return n[0], "Not used on Intel Arc"
-		}
+		n := optName(h - hOpt)
 		return n[0], n[1]
 	}
 	return profiles[a.Profile].Name, profiles[a.Profile].Line

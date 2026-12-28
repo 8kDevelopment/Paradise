@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 1.26.0
+
+### What changed
+- New: Upscaling quality in Settings, Graphics, from Ultra performance to Ultra quality. It works with Real FPS on, so Ultra quality gets the lighter effects too
+- Intel Arc: Real FPS is switched on once by itself. Generated frames are off then, so the controls answer faster. You can switch it off
+- Intel Arc with engine version 16: Real FPS takes reflections from the picture instead of ray tracing. That frees time and up to 512 MB on the card
+- Intel Arc with engine version 16: new switch Full Arc GPU use (test) in Settings, Game. The card does more work at once. It can crash, and Paradise switches it off after a crash
+- PCs with 16 GB of memory or less: before a game Paradise names the programs that use the most memory, when too little is free
+
 ## 1.25.0
 
 ### What changed

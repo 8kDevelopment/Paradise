@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -224,6 +225,11 @@ var realLight = map[string]string{
 // realFPS changes the settings for the most frames the card itself makes. In the log of an Arc B570 each million
 // pixels cost about 30 ms a frame, so the size of the picture inside counts the most.
 func realFPS(m map[string]string, o Options, h Hardware) map[string]string {
+	defer func() {
+		if o.Scale != "" { // the player's own choice
+			m["upscaler_mode"] = o.Scale
+		}
+	}()
 	if !o.Real {
 		if _, set := m["rt_local_shadows"]; !set && (o.WasReal || isArc(h)) {
 			m["rt_local_shadows"] = "!low"
@@ -237,4 +243,58 @@ func realFPS(m map[string]string, o Options, h Hardware) map[string]string {
 	}
 	m["upscaler_mode"] = "ultra performance"
 	return m
+}
+
+// arcPlay are the switches for playing on the new Arc engine. They change no shader.
+func arcPlay(h Hardware, vodka string, o Options) map[string]string {
+	if !isArc(h) || !newArc(vodka) {
+		return nil
+	}
+	m := map[string]string{}
+	if o.Real { // reflections from the picture itself. Rays for them cost the card time and 512 MB of its memory
+		m["LARP_RT"] = "gi"
+	}
+	if o.Full {
+		m[overlapEnv] = "all"
+	}
+	return m
+}
+
+// scales are the sizes of the picture inside, from the fastest to the sharpest. "" is the profile's.
+var scales = []string{"", "ultra performance", "performance", "balanced", "quality", "ultra quality"}
+
+func (o *Options) stepScale(up bool) {
+	i := max(0, slices.Index(scales, o.Scale))
+	if up {
+		i = min(i+1, len(scales)-1)
+	} else {
+		i = max(i-1, 0)
+	}
+	o.Scale = scales[i]
+}
+
+func scaleName(s string) string {
+	if s == "" {
+		return "Auto"
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+func scaleAbout(o Options) string {
+	switch o.Scale {
+	case "":
+		if o.Real {
+			return "Auto: the most FPS with Real FPS"
+		}
+		return "Auto uses your profile"
+	case "ultra performance":
+		return "The most FPS, softest picture"
+	case "performance":
+		return "Many FPS, softer picture"
+	case "balanced":
+		return "Between FPS and picture"
+	case "quality":
+		return "Sharp picture, fewer FPS"
+	}
+	return "Sharpest picture, fewest FPS"
 }

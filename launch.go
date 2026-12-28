@@ -14,6 +14,8 @@ type Options struct {
 	Res                                                                                           int
 	Plain                                                                                         bool   // the last game ran without Paradise's light settings
 	Real                                                                                          bool   `json:",omitempty"` // the most frames the game itself makes
+	Full                                                                                          bool   `json:",omitempty"` // Intel Arc: every small job of the card may overlap
+	Scale                                                                                         string `json:",omitempty"` // how large the picture inside is, "" for the profile's
 	WasReal                                                                                       bool   `json:",omitempty"` // the last game ran with it
 	Limit                                                                                         int    // frames per second, 0 for the profile's
 	Gen                                                                                           string // kind of frame generation, "" for the best one
@@ -83,6 +85,9 @@ func launchEnv(base []string, vodka string, o Options, frameRate string, quick b
 		if on {
 			add = append(add, k+"="+v)
 		}
+	}
+	for k, v := range arcPlay(hw, vodka, o) {
+		set(k, v)
 	}
 	dir := filepath.Dir(vodka)
 	set("LARP_RESOLUTION", resolutions[o.Res])

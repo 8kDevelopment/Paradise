@@ -2,6 +2,11 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.5.3
+### What changed
+- Comes with Paradise 1.26.0: Upscaling quality, less input delay on Intel Arc, and a memory check before the game
+- ParadiseMP itself works the same as 0.5.2
+
 ## 0.5.2
 ### What changed
 - Comes with Paradise 1.25.0: the Real FPS switch is on the first page and works on every graphics card
