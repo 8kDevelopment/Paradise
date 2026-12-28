@@ -3,6 +3,15 @@
 Paradise Core is the engine that `Paradise.exe` starts. Its file is named `vodka.exe`, because mods look for that name.
 It is based on the GPL-3.0 engine VODKA 0.9.2. See `NOTICE.txt` in each download for the credits.
 
+## 0.9.2, version 16 TEST
+### Changed
+- New engine base with many more speed and stability fixes for Intel Arc. It comes from Battlemage Unified 0.8.0, see NOTICE.txt
+- Character animation runs in a faster way on Arc. Versions 14 and 15 had this switched off on the B570 and B580
+- The slow memory switches of versions 14 and 15 are gone. This engine has its own corrections for the light
+- Textures: gaps in the detail levels are repaired. We hope this helps with textures that fade out
+- The F10 menu looks different. The crowd and traffic sliders are not in it
+- Comes with Paradise 1.25.0, the only launcher
+
 ## 0.9.2, version 15 TEST
 ### Fixed
 - The game crashed when Particle shadows were switched on in the F10 menu. That setting and Long shadows now start with the next game

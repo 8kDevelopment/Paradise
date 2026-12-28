@@ -26,7 +26,7 @@ import (
 	"time"
 )
 
-const version = "0.5.1"
+const version = "0.5.2"
 
 //go:embed ui brand.json feed.example.json
 var files embed.FS

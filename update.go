@@ -15,7 +15,10 @@ import (
 	"strings"
 )
 
-const appVersion = "1.24.0"
+const appVersion = "1.25.0"
+
+// whatsNew is shown at the bottom the first time a new version starts.
+const whatsNew = "New: the Real FPS switch in Settings, Graphics."
 
 // Found again inside the .exe, so a file's version is known without running it.
 var versionMark = "PARADISE-LAUNCHER/" + appVersion + "/"

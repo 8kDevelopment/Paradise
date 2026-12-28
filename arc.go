@@ -43,9 +43,14 @@ var battlemageRe = regexp.MustCompile(`(?i)\bB(5[0-9]0|[56]0)\b`)
 
 // arcEnv are the engine's switches for an Arc card. They change its shaders, so the game and the shader build
 // have to get the same ones.
-func arcEnv(h Hardware) map[string]string {
+func arcEnv(h Hardware, vodka string) map[string]string {
 	if !isArc(h) {
 		return nil
+	}
+	if newArc(vodka) {
+		// Character animation is thousands of small jobs for the card in every frame. Arc runs them one by one
+		// unless the engine is told that they may overlap, and that costs more time than anything else.
+		return map[string]string{overlapEnv: "skinning"}
 	}
 	m := map[string]string{
 		"LARP_ASYNC_COMPUTE": "0", // owners of a B580 report crashes with it, and it gained nothing on Arc
@@ -60,14 +65,52 @@ func arcEnv(h Hardware) map[string]string {
 	return m
 }
 
+// firstArc is the first Paradise Core for Intel Arc with its own corrections for the light. Older ones need the
+// switches in arcEnv, which only make this one slower.
+const firstArc = "core-0.9.2-v16"
+
+func newArc(vodka string) bool {
+	return vodka != "" && !newerCore(firstArc, arcTagOf(filepath.Dir(vodka)))
+}
+
+var ownEnv []string // what useArcEnv set, for the engine used before
+
 // useArcEnv hands arcEnv to every program Paradise starts. What the player set in Windows stays.
-func useArcEnv(h Hardware) {
-	for k, v := range arcEnv(h) {
+func useArcEnv(h Hardware, vodka string) {
+	for _, k := range ownEnv {
+		os.Unsetenv(k)
+	}
+	ownEnv = nil
+	for k, v := range arcEnv(h, vodka) {
 		if _, set := os.LookupEnv(k); !set {
 			os.Setenv(k, v)
+			ownEnv = append(ownEnv, k)
 		}
 	}
 }
+
+// shaderList is true when the new Arc engine has the list of the game's shaders. It writes the list while the
+// game runs, so the shaders can be built after the first time in the city.
+func shaderList(roots []string) bool {
+	for _, r := range roots {
+		if st, err := os.Stat(filepath.Join(r, "pipelines", "created-pipelines.bin")); err == nil && st.Size() > 1<<20 {
+			return true
+		}
+	}
+	return false
+}
+
+// barOff is true when the engine found that the PC does not let the processor reach all of the card's memory.
+func barOff(log string) bool {
+	return strings.Contains(log, "Resizable BAR (ReBAR)") && strings.Contains(log, "appears to be OFF")
+}
+
+const barHelp = "Resizable BAR looks switched off on this PC. Intel Arc cards lose a lot of FPS without it.\n\n" +
+	"1. Restart the PC and press Del or F2 to open the BIOS\n" +
+	"2. Switch on Above 4G Decoding and Resizable BAR (also called Re-Size BAR or Smart Access Memory)\n" +
+	"3. CSM has to be off. Do not switch CSM off if Windows was installed in the old MBR way: the PC would not start until you switch it on again\n" +
+	"4. Save, start Windows and play\n\n" +
+	"Windows 11 24H2 or newer is needed too. If both are fine already, you can ignore this."
 
 // shaderID names what the shaders on this PC were built for: the engine and the card's switches.
 func shaderID(vodka string, h Hardware) string {
@@ -75,7 +118,7 @@ func shaderID(vodka string, h Hardware) string {
 	if err != nil {
 		return ""
 	}
-	e := arcEnv(h)
+	e := arcEnv(h, vodka)
 	delete(e, overlapEnv)
 	return fmt.Sprintf("%s %d %d %d", filepath.Base(vodka), st.Size(), st.ModTime().Unix(), len(e))
 }
@@ -181,11 +224,8 @@ var realLight = map[string]string{
 // realFPS changes the settings for the most frames the card itself makes. In the log of an Arc B570 each million
 // pixels cost about 30 ms a frame, so the size of the picture inside counts the most.
 func realFPS(m map[string]string, o Options, h Hardware) map[string]string {
-	if !isArc(h) {
-		return m
-	}
 	if !o.Real {
-		if _, set := m["rt_local_shadows"]; !set {
+		if _, set := m["rt_local_shadows"]; !set && (o.WasReal || isArc(h)) {
 			m["rt_local_shadows"] = "!low"
 		}
 		return m

@@ -2,6 +2,11 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.5.2
+### What changed
+- Comes with Paradise 1.25.0: the Real FPS switch is on the first page and works on every graphics card
+- ParadiseMP itself works the same as 0.5.1
+
 ## 0.5.1
 ### What changed
 - Comes with Paradise 1.24.0: Real FPS mode for Intel Arc, news about new Arc engines, and clearer crash reports

@@ -254,6 +254,8 @@ func (c *Crash) cause() (string, string) {
 		return "The crash happened in or near a mod: " + mod + ".", "Update that mod, or turn it off and try again."
 	case blue && c.Why == whyPC:
 		return "Windows stopped or restarted, so the game had no chance to say why.", "Update the graphics driver and check the PC for heat. An overclock can cause this too."
+	case barOff(log) && gpuLost(part):
+		return "The graphics driver stopped, and Resizable BAR looks switched off. Intel Arc cards need it.", "Switch on Above 4G Decoding and Resizable BAR in the BIOS of the PC."
 	case strings.Contains(low, "host gpu failure"), gpuLost(part), code >= 0x887A0005 && code <= 0x887A0007, card:
 		return "The graphics driver stopped or restarted.", "Install the newest graphics driver, choose a lower preset, and turn off an overclock."
 	case starts(where, genParts):

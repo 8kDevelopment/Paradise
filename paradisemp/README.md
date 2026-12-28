@@ -1,4 +1,4 @@
-# ParadiseMP 0.5.1
+# ParadiseMP 0.5.2
 
 The server launcher for Paradise. It contains no game files and no multiplayer mod.
 

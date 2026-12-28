@@ -24,11 +24,11 @@ func TestArcPC(t *testing.T) {
 	}
 	other := b570
 	other.GPU = "NVIDIA GeForce RTX 5050"
-	if other.oldArc(arcDriver) || arcEnv(other) != nil {
+	if other.oldArc(arcDriver) || arcEnv(other, "") != nil {
 		t.Error("only for Arc")
 	}
 	for gpu, n := range map[string]int{"Intel(R) Arc(TM) B570 Graphics": 5, "Intel(R) Arc(TM) B580 Graphics": 5, "Intel(R) Arc(TM) Pro B50 Graphics": 5, "Intel(R) Arc(TM) B390 GPU": 2, "Intel(R) Arc(TM) A770 Graphics": 2, "Intel(R) UHD Graphics 770": 0} {
-		if e := arcEnv(Hardware{GPU: gpu}); len(e) != n {
+		if e := arcEnv(Hardware{GPU: gpu}, ""); len(e) != n {
 			t.Error(gpu, e)
 		}
 	}
@@ -184,7 +184,58 @@ func TestRealFPS(t *testing.T) {
 		t.Fatal("not given back", s)
 	}
 	h.GPU = "NVIDIA GeForce RTX 5050"
-	if m := realFPS(map[string]string{"upscaler_mode": "quality"}, Options{Real: true}, h); len(m) != 1 || m["upscaler_mode"] != "quality" {
-		t.Fatal("changed another card", m)
+	if m := realFPS(map[string]string{"upscaler_mode": "quality"}, Options{Real: true}, h); m["upscaler_mode"] != "ultra performance" || m["tree_quality"] != "low" {
+		t.Fatal("it is for every card", m)
+	}
+	if m := realFPS(map[string]string{}, Options{}, h); len(m) != 0 {
+		t.Fatal("the player's own choice", m)
+	}
+	if m := realFPS(map[string]string{}, Options{WasReal: true}, h); m["rt_local_shadows"] != "!low" {
+		t.Fatal("not given back", m)
+	}
+}
+
+func TestNewArcEngine(t *testing.T) {
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "vodka.exe")
+	h := Hardware{GPU: "Intel(R) Arc(TM) B570 Graphics"}
+	t.Setenv(overlapEnv, "x")
+	os.Unsetenv(overlapEnv)
+	t.Setenv("LARP_SHADER_OPT", "x")
+	os.Unsetenv("LARP_SHADER_OPT")
+	t.Setenv("LARP_COHERENT_VIEWS", "1") // the player's own
+	put := func(tag string) { os.WriteFile(filepath.Join(dir, arcTagFile), []byte(tag+"\n"), 0o644) }
+	put("core-0.9.2-v15")
+	if newArc(exe) || newArc("") {
+		t.Error("15 is an old one")
+	}
+	useArcEnv(h, exe)
+	if os.Getenv("LARP_SHADER_OPT") != strictMath || os.Getenv(overlapEnv) != "0" {
+		t.Error("switches of version 15")
+	}
+	for _, tag := range []string{"core-0.9.2-v16", "core-0.9.2-v16.1", "core-0.9.2-v17"} {
+		put(tag)
+		if !newArc(exe) {
+			t.Error(tag)
+		}
+		useArcEnv(h, exe)
+		if _, set := os.LookupEnv("LARP_SHADER_OPT"); set || os.Getenv(overlapEnv) != "skinning" || os.Getenv("LARP_COHERENT_VIEWS") != "1" {
+			t.Error("the switches of the older engine have to go", tag)
+		}
+	}
+	if e := arcEnv(Hardware{GPU: "NVIDIA GeForce RTX 5050"}, exe); e != nil {
+		t.Error(e)
+	}
+	if shaderList([]string{dir}) {
+		t.Error("no list yet")
+	}
+	os.MkdirAll(filepath.Join(dir, "pipelines"), 0o755)
+	os.WriteFile(filepath.Join(dir, "pipelines", "created-pipelines.bin"), make([]byte, 2<<20), 0o644)
+	if !shaderList([]string{"nowhere", dir}) {
+		t.Error("the list is there")
+	}
+	line := "WARN larp_gpu::host: host device: discrete Intel Arc GPU without D3D12 GPU_UPLOAD heaps — Resizable BAR (ReBAR) appears to be OFF (or Windows is older than 11 24H2)"
+	if !barOff(line) || barOff("rebar_gpu_upload=true") {
+		t.Error("ReBAR")
 	}
 }

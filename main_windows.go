@@ -266,6 +266,8 @@ func ready() {
 		app.Status = "Choose the game file."
 	case app.Vodka == "":
 		app.Status = "Choose vodka.exe. It is in your Paradise Core folder."
+	case !told("new " + appVersion):
+		app.Status = "Paradise " + appVersion + ". " + whatsNew
 	case hw.advice(app.Vodka) != "":
 		app.Status = hw.advice(app.Vodka)
 	default:
@@ -1182,7 +1184,7 @@ func play() {
 		return
 	}
 	offerReal()
-	useArcEnv(hw)
+	useArcEnv(hw, app.Vodka)
 	closeWeb()
 	closeSite()
 	playing.Store(true)
@@ -1197,6 +1199,7 @@ func play() {
 		return
 	}
 	_, light := want["lighting_quality"]
+	app.Opt.WasReal = app.Opt.Real
 	app.Opt.Plain = len(files) > 0 && (!light || strings.HasPrefix(want["lighting_quality"], "!"))
 	save()
 	os.MkdirAll(dataDir, 0o755)
@@ -1380,7 +1383,7 @@ func missingGen() bool {
 	return true
 }
 
-// setReal switches Real FPS for Intel Arc. Generated frames cost the card real ones, so they go with it.
+// setReal switches Real FPS. Generated frames cost the card real ones, so they go with it.
 func setReal(on bool) {
 	app.Opt.Real, app.FrameGen = on, !on
 	if app.Status, app.Bad = "Real FPS is off. Generated frames are on again.", false; on {
@@ -1393,7 +1396,7 @@ func offerReal() {
 	if !isArc(hw) || app.Opt.Real || told("real fps") {
 		return
 	}
-	if ask("Do you want more real FPS on your Intel Arc card?\n\nReal FPS mode turns generated frames off, uses lighter effects and lets XeSS build the picture from a smaller one. The picture gets softer. On an Arc B570 that made 20 real FPS we expect about 30. This is an estimate, not a promise.\n\nIt also replaces heavy choices you made with F10. You can switch it any time in Settings, Game.") {
+	if ask("Do you want more real FPS on your Intel Arc card?\n\nReal FPS mode turns generated frames off, uses lighter effects and lets XeSS build the picture from a smaller one. The picture gets softer. On an Arc B570 that made 20 real FPS we expect about 30. This is an estimate, not a promise.\n\nIt also replaces heavy choices you made with F10. You can switch it any time in Settings, Graphics.") {
 		setReal(true)
 		save()
 	}
@@ -1491,6 +1494,9 @@ var shadersFor string
 // them during the game. It returns true when the game waits.
 func arcShaders() bool {
 	id := shaderID(app.Vodka, hw)
+	if isArc(hw) && newArc(app.Vodka) && !shaderList(engineCaches()) {
+		return false // the first game writes the list
+	}
 	if !isArc(hw) || id == "" || app.Opt.Shaders == id || told("shaders "+id) {
 		return false
 	}
@@ -1501,6 +1507,11 @@ func arcShaders() bool {
 	return true
 }
 
+// engineCaches is where the engine in use keeps its shaders.
+func engineCaches() []string {
+	return cacheRoots(app.Vodka, os.Getenv("LARP_CACHE_DIR"), os.Getenv("LOCALAPPDATA"))
+}
+
 // plainShaders is true once an engine refused the console choice, which older versions do not know.
 var plainShaders bool
 
@@ -1508,7 +1519,11 @@ func shaders() {
 	if offerArc() || missingFiles(shaders) { // first the right engine: shaders fit one engine only
 		return
 	}
-	useArcEnv(hw)
+	if isArc(hw) && newArc(app.Vodka) && !shaderList(engineCaches()) {
+		fail("Play first: start the game, stay in the city for 5 minutes and close it. The engine writes down its shaders then. After that, press Build shaders.")
+		return
+	}
+	useArcEnv(hw, app.Vodka)
 	shadersFor = shaderID(app.Vodka, hw)
 	console("shaders", app.Vodka, "prepare-shaders "+syscall.EscapeArg(filepath.Dir(app.Game))+shaderArgs(plainShaders), filepath.Dir(app.Vodka),
 		"Building shaders. The CPU will be at full load and the GPU quiet. That is normal here.")
@@ -1800,6 +1815,9 @@ func finished(r result) {
 		app.Status = sess.report(app.Profile)
 		if r.kind == "game" && isArc(hw) {
 			log := readEnds(filepath.Join(dataDir, "paradise.log"), 4<<20)
+			if barOff(log) && !told("rebar") {
+				tell(barHelp)
+			}
 			xess, good := xessReport(log)
 			switch {
 			case r.code != 0 && gpuLost(log):
@@ -1904,8 +1922,10 @@ func click(id int) {
 	case id >= hTab && id < hTab+len(tabNames):
 		openTab(tabNames[id-hTab].ID)
 		return
-	case id == hOpt+4 && isArc(hw):
+	case id == hReal:
 		setReal(!app.Opt.Real)
+	case id == hOpt+4 && isArc(hw):
+		app.Status, app.Bad = "Async compute stays off on Intel Arc. It crashes there and gives no FPS.", false
 	case id >= hOpt && id < hOpt+11:
 		o := &app.Opt
 		p := []*bool{&o.SkipIntro, &o.Mods, &o.RainFix, &o.WeatherFix, &o.Async, &o.RoadFix, &o.VSync, &o.StreamMem, &o.Unlock, &o.Pad, &o.SlowLoad}[id-hOpt]
@@ -2081,7 +2101,9 @@ func click(id int) {
 		app.Profile = id - hP0
 	case hFrameGen:
 		if profiles[app.Profile].FrameGen {
-			app.FrameGen = !app.FrameGen
+			if app.FrameGen = !app.FrameGen; app.FrameGen {
+				app.Opt.Real = false
+			}
 		}
 	case hBoost:
 		app.Boost = !app.Boost

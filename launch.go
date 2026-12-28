@@ -13,7 +13,8 @@ type Options struct {
 	SkipIntro, Mods, RainFix, WeatherFix, Async, RoadFix, VSync, StreamMem, Unlock, Pad, SlowLoad bool
 	Res                                                                                           int
 	Plain                                                                                         bool   // the last game ran without Paradise's light settings
-	Real                                                                                          bool   `json:",omitempty"` // Intel Arc: the most frames the game itself makes
+	Real                                                                                          bool   `json:",omitempty"` // the most frames the game itself makes
+	WasReal                                                                                       bool   `json:",omitempty"` // the last game ran with it
 	Limit                                                                                         int    // frames per second, 0 for the profile's
 	Gen                                                                                           string // kind of frame generation, "" for the best one
 	Shaders, Told, LastEngine                                                                     string // what the shaders were built for, and the advice already given

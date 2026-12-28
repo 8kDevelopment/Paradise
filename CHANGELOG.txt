@@ -1,5 +1,13 @@
 PARADISE - WHAT CHANGED IN EACH VERSION
 
+1.25.0
+- New: the Real FPS switch is on the first page, Settings, Graphics, and works on every graphics card. Before, only PCs with Intel Arc showed it
+- Real FPS and Frame generation switch each other off, so it is always clear which one is on
+- Ready for version 16 of Paradise Core for Intel Arc: character animation work on the card may overlap, and the slow switches of version 14 and 15 are gone
+- Intel Arc: tells you when Resizable BAR is switched off, with steps to switch it on
+- Intel Arc: Build shaders tells you when the game has to run once first
+- The first start of a new version shows what is new at the bottom
+
 1.24.0
 - Intel Arc: new Real FPS mode in Settings, Game. No generated frames, lighter effects and a smaller picture inside. Expected about 30 real FPS instead of 20 on a B570, not confirmed yet. The picture is softer
 - Intel Arc with six or more processor cores: Highest FPS uses the free processor power for a longer view, so fewer things fade in and out

@@ -4,7 +4,9 @@
 
 | File | What it is |
 |---|---|
-| [Paradise-1.24.0.zip](paradise/Paradise-1.24.0.zip) | **Newest version** |
+| [Paradise-1.25.0.zip](paradise/Paradise-1.25.0.zip) | **Newest version** |
+| [Paradise-1.25.0-source.zip](paradise/Paradise-1.25.0-source.zip) | Its source code |
+| [Paradise-1.24.0.zip](paradise/Paradise-1.24.0.zip) | Older version |
 | [Paradise-1.24.0-source.zip](paradise/Paradise-1.24.0-source.zip) | Its source code |
 | [Paradise-1.23.0.zip](paradise/Paradise-1.23.0.zip) | Older version |
 | [Paradise-1.23.0-source.zip](paradise/Paradise-1.23.0-source.zip) | Its source code |
@@ -26,7 +28,9 @@ The zips of the other versions were not kept. What they changed is in [CHANGELOG
 
 | File | What it is |
 |---|---|
-| [ParadiseMP-0.5.1.zip](paradisemp/ParadiseMP-0.5.1.zip) | **Newest version**, with Paradise 1.24.0 in it |
+| [ParadiseMP-0.5.2.zip](paradisemp/ParadiseMP-0.5.2.zip) | **Newest version**, with Paradise 1.25.0 in it |
+| [ParadiseMP-0.5.2-source.zip](paradisemp/ParadiseMP-0.5.2-source.zip) | Its source code |
+| [ParadiseMP-0.5.1.zip](paradisemp/ParadiseMP-0.5.1.zip) | Older version |
 | [ParadiseMP-0.5.1-source.zip](paradisemp/ParadiseMP-0.5.1-source.zip) | Its source code |
 | [ParadiseMP-0.5.0.zip](paradisemp/ParadiseMP-0.5.0.zip) | Older version |
 | [ParadiseMP-0.5.0-source.zip](paradisemp/ParadiseMP-0.5.0-source.zip) | Its source code |
@@ -43,7 +47,9 @@ The zips of the other versions were not kept. What they changed is in [CHANGELOG
 |---|---|
 | [Paradise-Core-0.9.2-v8.zip](paradise-core/Paradise-Core-0.9.2-v8.zip) | Normal version. It still has the old second launcher in it: open `Paradise.exe` |
 | [Paradise-Core-0.9.2-v8-source.zip](paradise-core/Paradise-Core-0.9.2-v8-source.zip) | Source of the version 8 changes |
-| [Paradise-Core-0.9.2-v15-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v15-Arc-TEST.zip) | **Newest test version for Intel Arc.** Not confirmed on an Arc card yet |
+| [Paradise-Core-0.9.2-v16-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v16-Arc-TEST.zip) | **Newest test version for Intel Arc**, on a new base. Not played on an Arc card yet |
+| [Paradise-Engine-v16-source.zip](paradise-core/Paradise-Engine-v16-source.zip) | Its full engine source |
+| [Paradise-Core-0.9.2-v15-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v15-Arc-TEST.zip) | Older test version |
 | [Paradise-Engine-v15-source.zip](paradise-core/Paradise-Engine-v15-source.zip) | Its full engine source |
 | [Paradise-Core-0.9.2-v14-Arc-TEST.zip](paradise-core/Paradise-Core-0.9.2-v14-Arc-TEST.zip) | Older test version. A player with an Arc B570 reports that the light is right |
 | [Paradise-Engine-v14-source.zip](paradise-core/Paradise-Engine-v14-source.zip) | Its full engine source |
