@@ -138,19 +138,19 @@ func TestPlayThroughParadise(t *testing.T) {
 	}
 	out := filepath.Join(dir, "out")
 	put("ParadiseMP-Launcher/Paradise.exe", "#!/bin/sh\nprintf '%s|%s' \"$*\" \"$SIXM_LAUNCH_JOIN\" > "+out+"\n")
-	step("engine was not found")
-	engine := put("vodka-win64/vodka.exe", "")
+	step("Tequila is not set up")
+	engine := put("ParadiseMP-Launcher/Tequila/tequila.exe", "")
 	if a.setup().Engine != filepath.Dir(engine) {
 		t.Fatal("the folder next door was not found")
 	}
-	step("choose your game file")
+	step("Connect the game")
 	game := put("game_scarlett_master.exe", "")
-	put("local/Paradise/config.json", `{"Game":"`+game+`","Vodka":"`+engine+`","Opt":{"Mods":false}}`)
+	put("local/Paradise/paradise.json", `{"game":"`+game+`","tequila":"`+filepath.Dir(engine)+`","options":{"mods":"off"}}`)
 	step("multiplayer mod is missing")
-	put("vodka-win64/mods/sixm.dll", "")
-	put("vodka-win64/mods/sixm_host.dll", "")
+	put("ParadiseMP-Launcher/Tequila/mods/sixm.dll", "")
+	put("ParadiseMP-Launcher/Tequila/mods/sixm_host.dll", "")
 	step("switched off")
-	put("local/Paradise/config.json", `{"Game":"`+game+`","Vodka":"`+engine+`","Opt":{"Mods":true}}`)
+	put("local/Paradise/paradise.json", `{"game":"`+game+`","tequila":"`+filepath.Dir(engine)+`","options":{"mods":"on"}}`)
 
 	ran := func(want string) {
 		t.Helper()

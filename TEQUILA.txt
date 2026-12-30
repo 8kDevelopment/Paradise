@@ -1,0 +1,5 @@
+This folder is Tequila TVERSION, the official release from github.com/recompdev/tequila. No file of it was changed.
+Tequila is a project of its own, by the authors named in ATTRIBUTION.md. Its license is the GPL-3.0-or-later, see LICENSE.
+
+Its source code is github.com/recompdev/tequila, version vTVERSION, and tequila-TVERSION-source.zip on the page where you got
+this package: github.com/8kDevelopment/Paradise/releases

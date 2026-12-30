@@ -62,7 +62,7 @@ func TestMod(t *testing.T) {
 func TestModFile(t *testing.T) {
 	if d := os.Getenv("MODFILE"); d != "" {
 		m := readMod(d)
-		t.Logf("%+v %q %q", m, m.old(`D:\vodka-win64`), m.differs(212, `D:\vodka-win64`))
+		t.Logf("%+v %q %q", m, m.old(`D:\Tequila`), m.differs(212, `D:\Tequila`))
 	}
 }
 

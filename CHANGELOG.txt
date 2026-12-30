@@ -1,5 +1,19 @@
 PARADISE - WHAT CHANGED IN EACH VERSION
 
+2.0.0
+- New engine: Paradise now runs the game with Tequila 1.0.0, made by recompdev (github.com/recompdev/tequila). The old engine and everything that belonged to it is gone
+- New look: every page is made new, with seven sections: Home, Play, Graphics, Engine, Mod Manager, Settings and Patch Notes
+- Native and Classic: choose how the game runs. Native builds render.pack once at its first start. That can take several minutes, and Paradise shows how far it is
+- Graphics: more than 200 settings of Tequila with a search, eleven presets, and your own presets to save, compare, import and export
+- What your card cannot do is marked and says why, for NVIDIA, AMD and Intel
+- Connection: you choose the Tequila folder and game_scarlett_master.exe. Paradise uses only these two places and searches nothing
+- Engine page: installs, checks, repairs and updates Tequila with its SHA-256, and goes back to an older version
+- Tequila comes with it: Paradise-Full.zip has it inside. With Paradise.zip one button sets up everything
+- Tequila's menu in the game (F10) has the colors of Paradise
+- Shaders: Paradise offers to prepare them before the first start, and says when the NVIDIA profile is not set
+- Launch check: shows before the start what is missing and how to fix it
+- Your saves, settings and mods stay. Paradise copies your settings before every change
+
 1.26.0
 - New: Upscaling quality in Settings, Graphics, from Ultra performance to Ultra quality. It works with Real FPS on, so Ultra quality gets the lighter effects too
 - Intel Arc: Real FPS is switched on once by itself. Generated frames are off then, so the controls answer faster. You can switch it off
@@ -39,7 +53,7 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 1.21.0
 - Works with ParadiseMP: pick a server there and it starts the game through Paradise with your settings
 - If Paradise is already open, Play in ParadiseMP uses that window and does not open a second one
-- Finds the engine by itself when Paradise is next to your vodka-win64 folder
+- Finds the engine by itself when Paradise is next to your the engine folder folder
 
 1.20.0
 - Intel Arc B570 and B580: the game's light passes run one after another, so the light does not fall apart. This also helps the Arc engine you already have
@@ -84,7 +98,7 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 
 1.16.0
 - New look, the same as Paradise Core: teal and navy, slanted tabs, arrow pickers and Play at the bottom right.
-- Four tabs: Settings, Saves, Mods and System. The other pages are under them. Settings, Files is where you choose the game and vodka.exe.
+- Four tabs: Settings, Saves, Mods and System. The other pages are under them. Settings, Files is where you choose the game and the engine file.
 - The card on the right shows VRAM, GPU, CPU and RAM, and explains the setting under your mouse.
 - The arrow next to Play opens Runtime files, NVIDIA profile and the last game log.
 - The window is bigger and draws much faster.
@@ -100,7 +114,7 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 - Intel Arc: Paradise offers to switch you to the Intel Arc engine, which has corrections for Arc.
 
 1.13.2
-- Fixed: the game could not start in a new Paradise Core or VODKA folder, because Microsoft's Direct3D files were missing. Play and Build shaders now offer to download them, then go on
+- Fixed: the game could not start in a new Paradise Core or the old engine folder, because Microsoft's Direct3D files were missing. Play and Build shaders now offer to download them, then go on
 - Fixed: Build shaders prepared them for the wrong console mode, so the game made many of them again
 - Clear message when Paradise is opened from inside the zip
 
@@ -108,8 +122,8 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 - Recognises Paradise Core when it is built from source
 
 1.13.0
-- Plays with Paradise Core on its own: no separate VODKA download needed
-- Finds Paradise Core by itself, and asks once before switching from an older VODKA folder
+- Plays with Paradise Core on its own: no separate the old engine download needed
+- Finds Paradise Core by itself, and asks once before switching from an older the old engine folder
 - The Files row now says Core, and shows when Paradise Core is in use
 
 1.12.0
@@ -121,23 +135,23 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 - Fixed: Install on SuperGTA now installs it. Before, Paradise only opened its page
 - SuperGTA brings VISE along if yours is missing or older than 0.9.10
 - Mods, Installed: SuperGTA and other VISE package mods can be switched on, off and removed
-- Update mods also updates SuperGTA, and it comes along when you choose another VODKA folder
+- Update mods also updates SuperGTA, and it comes along when you choose another the old engine folder
 - Install file knows SuperGTA's zip, also when a site renamed it
 
 1.10.0
 - New: Update mods and Install Homestead buttons in Paradise Core's launcher open Paradise and do the job
-- Paradise finds the VODKA folder Paradise Core uses, and asks before switching to it
+- Paradise finds the old engine folder Paradise Core uses, and asks before switching to it
 - Clear message when Paradise Core was started from inside its zip
 
 1.9.0
 - New Update mods button in Mods, Installed: gets the newest version of your mods
-- Your mods come along when you choose another VODKA folder
-- Fixed: updating VODKA in Paradise no longer drops VISE, plugins and scripts
-- Homestead: uses its maker's update list, and finds second copies in VODKA's extra and shared mods folders
+- Your mods come along when you choose another the old engine folder
+- Fixed: updating the old engine in Paradise no longer drops VISE, plugins and scripts
+- Homestead: uses its maker's update list, and finds second copies in the old engine's extra and shared mods folders
 - Homestead: clearer messages after a game when something is wrong
 
 1.8.0
-- Fixed: turning off the 60 FPS limit now works. Before, VODKA ignored it
+- Fixed: turning off the 60 FPS limit now works. Before, the old engine ignored it
 - New Frame cap switch in Options: on uses your profile's limit, off removes it
 - New palm tree and beach artwork, logo and icon
 
@@ -174,7 +188,7 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 
 1.5.0
 - V-Sync 60 FPS
-- Intel Arc support through VODKA for Intel Arc
+- Intel Arc support through the old engine for Intel Arc
 
 1.4.0
 - GTA6 Mods and SixM tabs, with a local host for testing scripts
@@ -183,7 +197,7 @@ PARADISE - WHAT CHANGED IN EACH VERSION
 
 1.3.0
 - Mod browser, Custom Radio and story saves
-- AMD and other VODKA versions, 18 more languages
+- AMD and other the old engine versions, 18 more languages
 
 1.2.0
 - Options, Saves and Tools tabs, automatic save backups, play time

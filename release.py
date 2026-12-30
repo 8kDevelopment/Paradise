@@ -18,11 +18,13 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 out = os.path.abspath(os.environ.get('OUT', 'dist')); os.makedirs(out, exist_ok=True)
 src, log = open('update.go', encoding='utf8').read(), open('CHANGELOG.txt', encoding='utf8').read()
 old = re.search(r'const appVersion = "([\d.]+)"', src)[1]
-if num(new) <= num(old): sys.exit(f'{new} must be higher than {old}')
+again = '--again' in notes  # builds the version of now once more
+notes = [n for n in notes if n != '--again']
+if num(new) <= num(old) and not (again and new == old): sys.exit(f'{new} must be higher than {old}')
 head, rest = log.split('\n\n', 1)
 try:
     open('update.go', 'w', encoding='utf8').write(src.replace(f'const appVersion = "{old}"', f'const appVersion = "{new}"'))
-    open('CHANGELOG.txt', 'w', encoding='utf8').write(f'{head}\n\n{new}\n' + ''.join(f'- {n}\n' for n in notes) + '\n' + rest)
+    if not again: open('CHANGELOG.txt', 'w', encoding='utf8').write(f'{head}\n\n{new}\n' + ''.join(f'- {n}\n' for n in notes) + '\n' + rest)
     win = dict(os.environ, GOOS='windows', GOARCH='amd64')
     exe = os.path.join(out, 'Paradise.exe')
     subprocess.run(['go', 'vet', '.'], check=True)
@@ -37,9 +39,19 @@ with zipfile.ZipFile(os.path.join(out, 'Paradise.zip'), 'w', zipfile.ZIP_DEFLATE
     z.write(exe, 'Paradise/Paradise.exe')
     z.writestr('Paradise/README.txt', crlf('README.txt').replace('VERSION', new))
     for f in ('CHANGELOG.txt', 'INSTALL.txt', 'update.txt'): z.writestr('Paradise/' + f, crlf(f))
-    z.write('LICENSE', 'Paradise/LICENSE.txt')
+    z.write('LICENSE', 'Paradise/LICENSE.txt'); z.writestr('Paradise/NOTICE.txt', crlf('NOTICE.txt'))
+tequila = os.environ.get('TEQUILA_ZIP')  # the official tequila-win64.zip: also makes Paradise-Full.zip
+if tequila:
+    import hashlib, json
+    want = json.load(open('known.json'))
+    assert hashlib.sha256(open(tequila, 'rb').read()).hexdigest() == want['zip'], 'this is not the official Tequila'
+    with zipfile.ZipFile(tequila) as t, zipfile.ZipFile(os.path.join(out, 'Paradise.zip')) as p, zipfile.ZipFile(os.path.join(out, 'Paradise-Full.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in p.infolist(): z.writestr(f, p.read(f), zipfile.ZIP_DEFLATED)
+        for f in t.infolist():
+            if not f.is_dir(): z.writestr('Paradise/Tequila/' + f.filename.replace('\\', '/'), t.read(f), zipfile.ZIP_DEFLATED)
+        z.writestr('Paradise/Tequila/PARADISE-NOTE.txt', crlf('TEQUILA.txt').replace('TVERSION', want['version']))
 with zipfile.ZipFile(os.path.join(out, 'Paradise-source.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(glob.glob('*.go') + glob.glob('*.txt') + glob.glob('*.py') + glob.glob('*.html') + glob.glob('assets/*') + glob.glob('tools/*') + glob.glob('fonts/*') + ['go.mod', 'LICENSE', 'rsrc_windows_amd64.syso']):
+    for f in sorted(glob.glob('*.go') + glob.glob('*.txt') + glob.glob('*.py') + glob.glob('*.json') + glob.glob('ui/*') + glob.glob('assets/*') + glob.glob('tools/*') + ['go.mod', 'LICENSE', 'icon.png', 'rsrc_windows_amd64.syso']):
         z.write(f, 'paradise/' + f)
 for f in ('Paradise.zip', 'Paradise-source.zip'): assert zipfile.ZipFile(os.path.join(out, f)).testzip() is None
 print(f'Paradise {new} is ready in {out}. GitHub release tag: v{new}')

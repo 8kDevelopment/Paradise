@@ -4,7 +4,7 @@ The server launcher for Paradise. It contains no game files and no multiplayer m
 
 ## Play
 
-1. Extract the whole zip. Keep `ParadiseMP.exe` and `Paradise.exe` in one folder. Put that folder next to your `vodka-win64` folder, or put both files inside your Paradise Core folder.
+1. Extract the whole zip. Keep `ParadiseMP.exe` and `Paradise.exe` in one folder. Open Paradise once and set up Tequila and your game.
 2. Open `ParadiseMP.exe`. The four checks under the picture should all be green: Paradise, Engine, Game, Multiplayer mod.
 3. If one is red, the text under it says what to do. "Graphics and game settings" opens Paradise.
 4. Press Play on a server.

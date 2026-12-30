@@ -4,21 +4,16 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 )
 
-const appVersion = "1.26.0"
-
-// whatsNew is shown at the bottom the first time a new version starts.
-const whatsNew = "New: Upscaling quality in Settings, Graphics, also with Real FPS on."
+const appVersion = "2.0.0"
 
 // Found again inside the .exe, so a file's version is known without running it.
 var versionMark = "PARADISE-LAUNCHER/" + appVersion + "/"
@@ -34,22 +29,13 @@ const maxApp = 64 << 20
 
 // Release is a launcher version the player can switch to.
 type Release struct {
-	Version, File, URL, Sha string // File when it is on this PC, URL when it must be downloaded
-}
-
-func newer(a, b string) bool { // is a newer than b
-	x, y := verRe.FindStringSubmatch(a), verRe.FindStringSubmatch(b)
-	if x == nil || y == nil {
-		return false
-	}
-	for i := 1; i < 4; i++ {
-		p, _ := strconv.Atoi(x[i])
-		q, _ := strconv.Atoi(y[i])
-		if p != q {
-			return p > q
-		}
-	}
-	return false
+	Version string `json:"version"`
+	Date    string `json:"date"`
+	Notes   string `json:"notes"`
+	File    string `json:"-"` // when it is on this PC
+	URL     string `json:"-"` // when it must be downloaded
+	Sha     string `json:"sha"`
+	Here    bool   `json:"here"`
 }
 
 // updateRepo reads update.txt: the GitHub project that publishes new versions.
@@ -72,28 +58,18 @@ func updateRepo(dirs ...string) string {
 	return ""
 }
 
-func listReleases(repo string) ([]Release, error) {
-	b, err := fetchBytes("https://api.github.com/repos/"+repo+"/releases?per_page=30", 8<<20)
-	if err != nil {
-		return nil, err
-	}
-	var in []release
-	if json.Unmarshal(b, &in) != nil {
-		return nil, errors.New("the list of versions could not be read")
-	}
-	var out []Release
+// appReleases lists the versions of Paradise on its GitHub page.
+func appReleases(repo string, in []release) (out []Release) {
 	for _, r := range in {
 		if r.Draft || r.Prerelease || !verRe.MatchString(r.Tag) {
 			continue
 		}
-		for _, a := range r.Assets {
-			if a.Name == "Paradise.zip" && a.sha() != "" && a.Size > 0 && a.Size <= maxApp {
-				out = append(out, Release{Version: strings.TrimPrefix(r.Tag, "v"), URL: "https://github.com/" + repo + "/releases/download/" + r.Tag + "/Paradise.zip", Sha: a.sha()})
-			}
+		if a := r.find("Paradise.zip"); a != nil && a.sha() != "" && a.Size > 0 && a.Size <= maxApp {
+			out = append(out, Release{Version: strings.TrimPrefix(r.Tag, "v"), URL: "https://github.com/" + repo + "/releases/download/" + r.Tag + "/Paradise.zip", Sha: a.sha(), Date: r.Published.Format("2006-01-02"), Notes: r.Body})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return newer(out[i].Version, out[j].Version) })
-	return out, nil
+	return
 }
 
 // readApp takes Paradise.exe, or a zip that holds it, and proves it is a Paradise for 64-bit Windows.
@@ -181,7 +157,7 @@ func storedApps(store string) (out []Release) {
 	es, _ := os.ReadDir(store)
 	for _, e := range es {
 		if m := storeRe.FindStringSubmatch(e.Name()); m != nil {
-			out = append(out, Release{Version: m[1], File: filepath.Join(store, e.Name())})
+			out = append(out, Release{Version: m[1], File: filepath.Join(store, e.Name()), Here: true})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return newer(out[i].Version, out[j].Version) })
@@ -211,7 +187,7 @@ func newestApp(cur string, stored, online []Release) (best Release) {
 	return
 }
 
-func (r Release) get() ([]byte, error) {
+func (r Release) get(say Progress) ([]byte, error) {
 	p := r.File
 	if p == "" {
 		f, err := os.CreateTemp("", "paradise-app-*.zip")
@@ -221,7 +197,7 @@ func (r Release) get() ([]byte, error) {
 		f.Close()
 		p = f.Name()
 		defer os.Remove(p)
-		if err := fetchChecked(r.URL, p, r.Sha, maxApp); err != nil {
+		if err := fetchChecked(r.URL, p, r.Sha, maxApp, say); err != nil {
 			return nil, err
 		}
 	}

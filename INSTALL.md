@@ -4,77 +4,45 @@
 
 | Part | What it does | Where you get it |
 |---|---|---|
-| **Paradise** (`Paradise.exe`) | The launcher. It sets graphics, FPS, mods and saves, then starts the game | `Paradise.zip` |
-| **ParadiseMP** (`ParadiseMP.exe`) | The server launcher. Pick a server, and it starts the game through Paradise | `ParadiseMP.zip`, Paradise is already in it |
-| **Engine** (`vodka.exe`) | Runs the game on Windows. Paradise Core is our version | [Paradise Core, version 8](https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v8). Intel Arc: [version 16 TEST](https://github.com/8kDevelopment/Paradise/releases/tag/core-0.9.2-v16), Paradise gets it for you |
-| **Multiplayer mod** (`sixm.dll` and `sixm_host.dll`) | FasterMP. It does the online part inside the game. Made by other people, not included | From its own makers |
+| **Paradise** (`Paradise.exe`) | The launcher: graphics, mods, saves, and the start of the game | `Paradise-Full.zip` or `Paradise.zip` |
+| **Tequila** | Runs the game on Windows. Made by [recompdev](https://github.com/recompdev/tequila) | Inside `Paradise-Full.zip`. With `Paradise.zip`, press **Set up for me** |
+| **ParadiseMP** (`ParadiseMP.exe`) | The server launcher. It starts the game through Paradise | `ParadiseMP.zip`, Paradise is already in it |
+| **Multiplayer mod** (`sixm.dll` and `sixm_host.dll`) | FasterMP. Made by other people, not included | From its own makers |
 | **The game** | Not included, and we can't help you find it. You need your own copy | |
-
-Only want to play alone? You need Paradise, the engine and your game. ParadiseMP and the mod are only for servers.
 
 ## Before you start
 
-- Windows 10 or 11, 64-bit, with the newest graphics driver. Intel Arc needs 32.0.101.9261 or newer.
-- 16 GB of memory or more is best. With less, let Windows manage the page file and keep 20 GB free on the system drive.
+- Windows 10 or 11, 64-bit, with the newest graphics driver.
+- A graphics card with hardware ray tracing: RTX 20, RX 6000, Intel Arc, or newer. The game does not start without it.
+- 16 GB of memory or more. Let Windows manage the page file, and keep 20 GB free on the Windows drive.
 - Always extract a zip first (right-click, **Extract All**). Never open a program from inside the zip.
 - Windows may show a SmartScreen warning, because the programs are not code signed. Only download them from github.com/8kDevelopment/Paradise.
 
 ## Part 1: install Paradise
 
-1. Extract the engine, for example to `D:\Games\Paradise-Core`.
-2. Extract `Paradise.zip` and put `Paradise.exe` in that same folder. Replace the older one if Windows asks.
-3. Open `Paradise.exe`.
-4. Go to **Settings, Files**. Choose your game file `game_scarlett_master.exe`, and `vodka.exe` if it was not found by itself.
-5. Go to **System, Tools** and press **Check** at Runtime files. It downloads files the engine needs.
-6. Press **Build shaders** once and let it finish. The first time takes a while.
-7. Press **Play**.
+1. Extract `Paradise-Full.zip` where you like, but not in the game folder.
+2. Open `Paradise.exe`. With the small `Paradise.zip`, press **Connect Tequila**, then **Set up for me**.
+3. Press **Connect the game** and choose `game_scarlett_master.exe`.
+4. If it says **Install runtime files**, press it. These come from NVIDIA, AMD, Intel and Microsoft.
+5. Press **Play**. The first start makes the shaders for your PC. On a slow processor that can take 45 minutes or more. It happens once.
 
-**Updating:** close Paradise and replace `Paradise.exe`. Your settings, saves and mods stay.
+**From Paradise 1:** your saves and graphics settings stay. Add your mods again with **Mod Manager, Add file**. The old engine folder is not needed any more.
+
+**Updating:** Settings, Updates for Paradise, and Engine, Updates for Tequila. Both keep the old version, so you can go back.
 
 ## Part 2: choose your settings
 
-**Settings, Graphics**
-
-| Quality preset | Best for |
-|---|---|
-| Balanced | Start here |
-| Highest FPS | Slow PCs and old processors. Emptier streets and a shorter view |
-| Steady 30 | An even 30 FPS without generated frames |
-| Low delay | The quickest controls, without generated frames |
-
-- **Resolution:** 1920x1080 is a good start. Lower gives more FPS.
-- **Frame generation** makes extra frames, so the game looks smoother. Turn it off if the controls feel slow.
-- **Frame generation type:** leave it on Auto. Paradise picks DLSS, FSR or XeSS for your card.
-- **Upscaling quality:** Ultra performance gives the most FPS, Ultra quality the sharpest picture. Auto follows your preset, or picks the most FPS when Real FPS is on.
-- **Real FPS:** no generated frames and a lighter, softer picture, so the game itself makes more frames. Try it when the game feels slow.
-- **FPS limit:** Auto follows your preset. You can also pick 30, 60, 120, 240 or 260.
-- **V-Sync 60 FPS:** turn it on if the picture tears.
-
-**Settings, Game**
-
-- **Load mods:** must be on for multiplayer.
-- **Keyboard and mouse:** turn it on if you don't use a controller.
-- **Fast loading:** quicker start, but new places may stutter once.
-
-In the game, **F10** opens the engine's own graphics menu.
+- **Graphics, Presets:** High is Tequila's own PS5 Pro preset, fitted to your card. Slower PC? Try Medium or Low.
+- **Engine, Mode:** Classic works on most PCs. Native needs game version 1.0.2.1, Resizable BAR and about 11 GB of free space. Its first start builds render.pack once. That can take several minutes, up to half an hour on some PCs. Leave it running.
+- **NVIDIA:** press **Set** at NVIDIA profile on the Play page once, and say yes to Windows.
+- In the game, **F10** opens Tequila's own menu.
 
 ## Part 3: install ParadiseMP
 
-Do Part 1 first, so the game starts alone.
-
-1. Extract `ParadiseMP.zip`.
-2. Put `ParadiseMP.exe` and `Paradise.exe` in your engine folder. Your engine folder is called `vodka-win64`? Then you can also keep the ParadiseMP folder next to it.
-3. Put `sixm.dll` and `sixm_host.dll` in the `mods` folder of the engine, directly, without another folder inside.
-4. Open `ParadiseMP.exe` and look at the four checks:
-
-| Red check | What to do |
-|---|---|
-| Paradise | Put `Paradise.exe` in the same folder as `ParadiseMP.exe` |
-| Engine | Open Paradise and choose `vodka.exe` in Settings, Files |
-| Game | Open Paradise and choose your game file in Settings, Files |
-| Multiplayer mod | Check the two mod files, and that Load mods is on in Paradise |
-
-5. Press **Play without a server** once to see that everything works.
+1. Extract `ParadiseMP.zip`. Keep both programs in one folder.
+2. Open Paradise once and do Part 1, so the game starts alone.
+3. In Paradise, open **Mod Manager**, press **Add file** and choose the FasterMP zip.
+4. Open `ParadiseMP.exe`. All four checks should be green. A red one tells you what to do.
 
 ## Part 4: join a server
 
@@ -158,31 +126,24 @@ ParadiseMP has a **Host** page. It runs FasterMP servers, the ones ParadiseMP pl
 
 | Problem | Try this |
 |---|---|
-| "Paradise is open from inside the zip" | Extract the whole zip first |
-| "The game file is wrong" | Choose `game_scarlett_master.exe` in Settings, Files |
-| Low FPS | Highest FPS preset, and a lower resolution in Settings, Graphics |
-| Game closes while loading | Close other programs. Use fewer mods. Press Check in System, Tools |
-| `yours is build ...` or `HTTP 451` when you join a server | Your FasterMP mod is too old and can no longer update itself. Close the game, open the FasterMP launcher from [fastermp.app](https://fastermp.app/download), choose the engine folder you play with and install again. ParadiseMP 0.5.0 warns you before you join |
-| Server console: `took longer than 500 ms: stopped` | The PC is too busy with the game. Stop the server, update to ParadiseMP 0.5.0 and start it again. If it stays, choose a frame limit in Paradise |
-| Few real FPS on Intel Arc | Settings, Graphics: switch Real FPS on and set Upscaling quality to Auto. Still too few? Choose 1664x936 in Settings, Graphics |
-| The game crashes after a change in the F10 menu | Get the newest engine in System, Versions, and leave that setting alone while you play |
-| The controls react late | Switch Frame generation off, or Real FPS on, in Settings, Graphics. Generated frames below about 25 real FPS add a lot of delay |
-| Very low FPS on Intel Arc | Switch on Resizable BAR in the BIOS of the PC, use Intel driver 32.0.101.9261 or newer, get the newest Paradise Core for Intel Arc in Paradise under System, Versions, and switch on Real FPS in Settings, Graphics |
-| Light or colors are broken on Intel Arc | Press Play in Paradise 1.23.0 or newer and press Yes when it offers Paradise Core for Intel Arc. Then press Build shaders once |
-| F8 does nothing | Load mods is off, or the two mod files are in the wrong folder |
-| A server refuses you | Your FasterMP has another version than the server |
-| A new version is worse | System, Updates, DOWNGRADE |
+| Play is blocked | Look at **Launch check** on the Play page. Everything red has to be fixed first |
+| Long "Compiling shaders" at the first start | That is normal once. Leave it running. Engine, **Prepare shaders now** does it without the game |
+| Native starts Classic instead | Paradise says why. Often Resizable BAR is off in the BIOS, or the PC is too old for it |
+| Low FPS | A lower preset or a lower resolution. "Game goes first" stays off on small processors |
+| Broken picture or crash | Turn Load mods off, then try the other engine mode |
+| A new Tequila is worse | Engine, Updates, **Go back** |
+| `yours is build ...` or `HTTP 451` when you join a server | Your FasterMP mod is too old. Get the newest one from [fastermp.app](https://fastermp.app/download) and add it again |
+| F8 does nothing | Load mods is off, or the FasterMP files are missing in the Mod Manager |
+| You want the old Paradise back | Settings, Updates, Previous versions. Paradise 1 needs its old engine folder |
 
-**Send a crash report:** when the game crashes, Paradise 1.22.0 and newer saves a zip and offers to show it. Send that zip, and write what you were doing.
-Broken picture, low FPS or a frozen game? Press **Save** at Crash report in System, Tools, and send the zip with a screenshot.
-Your name, PC name, IP addresses and passwords are taken out. The zips are in `%LocalAppData%\Paradise\Crash reports`. Nothing is sent by itself.
+**Send a crash report:** Engine, Diagnostics, **Save crash report**. Send the zip and write what you were doing. Your name, PC name, IP addresses and passwords are taken out. Nothing is sent by itself.
 
 For ParadiseMP, also send `%AppData%\ParadiseMP\launcher.log`.
 
 ## Not tested yet
-
-- ParadiseMP opens on Windows and finds all four parts. Joining a real server through it has not been confirmed yet.
-- The Host page has started and run a real FasterMP server on Windows. The Database tab has not been confirmed with a real server yet.
-- Engine version 16 for Intel Arc has a new base and has not been played on an Arc card yet. If it gives you trouble, use version 14: a player with a B570 reports that the light is right there.
+- The game starts through Tequila on our own PC (RTX 5050, Ryzen 5 1400), up to the start and loading screen. We have not finished a drive through the story world with this version yet
+- Native mode: our PC has no Resizable BAR, so nobody of us has seen it build render.pack yet
+- AMD Radeon, Intel Arc, HDR, XeSS and mods in a real game
+- Joining a server with FasterMP
 
 This is a fan project. It is not connected to Rockstar Games or Take-Two.

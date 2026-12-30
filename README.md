@@ -1,37 +1,43 @@
 # Paradise
 
-A fast Windows launcher in one program, with a teal and dark design and 19 languages.
+A Windows launcher in one program. It starts your own copy of the game through **Tequila**, sets the graphics, and looks after mods and saves.
 
-- FPS profiles that fit the graphics card, processor and memory of the PC
-- Frame generation: DLSS, FSR and XeSS, with a check for missing files
-- Settings for NVIDIA, AMD and Intel Arc cards
-- Mods, save backups, updates and older versions
+- Native and Classic mode, with a check of what your PC can do
+- More than 200 graphics settings with a search, ten ready presets and your own
+- Installs, checks, updates and rolls back Tequila, always with its SHA-256
+- Mod manager, save backups, crash reports without private data, 22 languages
 
 The game and its files are not part of this project. You need your own copy.
 
+## Credit
+
+The engine is **[Tequila](https://github.com/recompdev/tequila)**, made by **[recompdev](https://github.com/recompdev)** (GPL-3.0). All credit for running the game on Windows goes to recompdev and the people named in its [ATTRIBUTION](https://github.com/recompdev/tequila/blob/main/ATTRIBUTION.md).
+
 ## Use it
 
-1. Download the newest zip from [downloads](downloads/README.md) and extract it.
-2. Open `Paradise.exe`.
-3. In **Settings, Files** choose your game file and the engine.
-4. Press **Build shaders** once, then **Play**.
+1. Download [Paradise-2.0.0-Full.zip](downloads/paradise/Paradise-2.0.0-Full.zip) and extract it. Tequila is inside.
+2. Open `Paradise.exe` and press **Connect the game**.
+3. Press **Install runtime files**, then **Play**.
 
-**[INSTALL.md](INSTALL.md) is the full guide:** installing, every setting, multiplayer, your own servers, and what to do if something goes wrong.
+Version 2.0.0 is a TEST version. The newest version with the old engine is [1.26.0](versions/1.26.0.md).
+
+**[INSTALL.md](INSTALL.md) is the full guide.**
 
 ## ParadiseMP, the server launcher
 
 `ParadiseMP.exe` shows a list of servers and starts the game through Paradise. It is for players who want to join servers, and for owners who want to show theirs.
 The online part inside the game is FasterMP, a mod by other people. It is not included.
 It also runs your own FasterMP servers: console, scripts, database, settings and backups.
-Download: [ParadiseMP-0.5.3.zip](downloads/paradisemp/ParadiseMP-0.5.3.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
+Download: [ParadiseMP-0.6.0.zip](downloads/paradisemp/ParadiseMP-0.6.0.zip). Source: [paradisemp](paradisemp). Versions: [PARADISEMP.md](PARADISEMP.md).
 
 ## Every version
 
 [CHANGELOG.md](CHANGELOG.md) lists every change, fix and addition.
-The engine has its own list in [PARADISE-CORE.md](PARADISE-CORE.md).
+The engine of Paradise 1 has its own list in [PARADISE-CORE.md](PARADISE-CORE.md).
 
 | Version | Main change |
 |---|---|
+| [2.0.0 TEST](versions/2.0.0.md) | New engine: Tequila by recompdev. New look, Native and Classic, more than 200 settings |
 | [1.26.0](versions/1.26.0.md) | Upscaling quality, less input delay and lighter reflections on Intel Arc, memory check |
 | [1.25.0](versions/1.25.0.md) | Real FPS switch for every card on the first page. Ready for the new Arc engine |
 | [1.24.0](versions/1.24.0.md) | Intel Arc: Real FPS mode, news about new Arc engines. Crash reports name the changed setting |
@@ -77,7 +83,7 @@ go build -trimpath -ldflags "-H windowsgui -s -w" -o Paradise.exe .
 go test ./...
 ```
 
-`python release.py 1.26.1 "What changed"` makes a new version with its zips.
+`python release.py 2.0.1 "What changed"` makes a new version with its zips.
 
 ## License
 

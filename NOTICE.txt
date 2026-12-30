@@ -1,16 +1,24 @@
 Paradise is free software under the GNU General Public License v3 (see LICENSE).
 
-tools/get-runtimes.ps1 comes unchanged from Americas Launcher 3.5.13
-(github.com/isaac-btw/AmericasLauncher), which took it from VODKA.
-VODKA's option names, the build steps, the mod checks and the list of story saves
-were learned from Americas Launcher. Paradise's own code is new.
-Story saves, mods, the radio and VODKA itself are not included. They are downloaded
-from their own pages when the user asks, and checked against a SHA-256 checksum.
+Credit for the engine goes to recompdev, who makes Tequila (github.com/recompdev/tequila, GPL-3.0-or-later). Paradise only starts it. Tequila is a project of its own with its own
+authors, named in its ATTRIBUTION.md. Paradise-Full.zip has the official release inside, unchanged, with its license. Its source
+is on the same page as tequila-1.0.0-source.zip. With Paradise.zip, Paradise gets the official release when the player asks, and
+checks it against its SHA-256.
 
-The GTA6 Mods and SixM tabs show those sites live. Nothing from them is copied into Paradise.
-The SixM test files follow the format in SixM's public documentation (getsixm.com/docs).
+From the source of Tequila 1.0.0, changed for Paradise:
+- schema.json: the list of settings with their names and explanations
+- known.json: the SHA-256 of the files of the official release
+- runtimes.json: where the makers publish their files, and their SHA-256
+- options.go, run.go, opti.go, ini.go, presets.go: how Tequila is started, the rules for its settings file, the PS5 Pro
+  and PS5 Pro RT presets, the layout for OptiScaler, and the explanations of errors, written again in Go
+- lang.json: the translations of the settings
 
-Letters are drawn from Inter, Poppins, Noto Sans CJK, Loma and DejaVu Sans.
+The list of story saves was learned from Americas Launcher (github.com/isaac-btw/AmericasLauncher). The saves are downloaded
+from there when the player asks. The SixM test files follow SixM's public documentation (getsixm.com/docs).
 
-Fonts:  python3 gen_fonts.py
-Build:  GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o Paradise.exe .
+DLSS, Streamline and Reflex are by NVIDIA, FidelityFX and FSR by AMD, XeSS by Intel, the Direct3D 12 Agility SDK by
+Microsoft, SDL by the SDL project. Paradise downloads them from their makers when the player asks.
+
+Build:     GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o Paradise.exe .
+Icon:      python3 tools/icon.py
+Languages: python3 tools/words.py <launcher/src/locales of Tequila's source>

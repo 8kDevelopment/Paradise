@@ -31,34 +31,25 @@ func (s Source) line() string {
 	return strings.Join(append(p, s.When.Format("Jan 2, 3:04 PM")), " · ")
 }
 
-// Every launcher here keeps saves as data\<title>\saves, in one shared format.
-var launcherDirs = []struct{ Name, Dir string }{
-	{"VODKA", "vodka"}, {"VODKA or original LARP", "larp"}, {"VODKA Continued", "vodka-continued"}, {"LarpCity", "CNF-Larp-Community"},
-	{"CNF-Larp", "CNF-Larp"}, {"Larp-AMD", "CNF-Larp-AMD"}, {"Larp More Better", "larp-more-better"}, {"Gimzzy", "gimzzylarp"}, {"Tequila", "tequila"},
-	{"VIctory", "victory"}, {"Darner", "darner"}, {"ReVIctory", "revictory"},
-}
-
-// findSources lists saves of other launchers, newest first. active is the folder the game uses now.
-func findSources(local, roaming string, extra map[string]string, active string) (out []Source) {
+// findSources lists the saves other launchers keep, newest first. It looks only one folder deep in the
+// player's own app data, and only when the player asks for it.
+func findSources(roots []string, active string) (out []Source) {
 	seen := map[string]bool{key(active): true}
-	add := func(name, dir string) {
-		for _, d := range []string{filepath.Join(dir, "data", titleID, "saves"), filepath.Join(dir, titleID, "saves")} {
-			if seen[key(d)] {
-				continue
-			}
-			if s, ok := readSource(name, d); ok {
+	for _, r := range roots {
+		for _, pat := range []string{filepath.Join(r, "*", "data", titleID, "saves"), filepath.Join(r, "*", titleID, "saves")} {
+			m, _ := filepath.Glob(pat)
+			for _, d := range m {
+				if seen[key(d)] {
+					continue
+				}
 				seen[key(d)] = true
-				out = append(out, s)
+				rel, _ := filepath.Rel(r, d)
+				name, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
+				if s, ok := readSource(name, d); ok {
+					out = append(out, s)
+				}
 			}
 		}
-	}
-	for _, l := range launcherDirs {
-		add(l.Name, filepath.Join(local, l.Dir))
-	}
-	add("VODKA-RDNA", filepath.Join(roaming, "app.vglalala.vodka-rdna"))
-	add("Project-Kovak", filepath.Join(roaming, "app.kovak"))
-	for n, d := range extra {
-		add(n, d)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].When.After(out[j].When) })
 	return

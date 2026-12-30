@@ -47,15 +47,20 @@ type Setup struct {
 
 func (a *App) setup() Setup {
 	var c struct {
-		Game, Vodka string
-		Opt         *struct{ Mods bool }
+		Tequila, Game string
+		Options       map[string]string
 	}
-	if b, err := os.ReadFile(filepath.Join(a.local, "Paradise", "config.json")); err == nil {
+	if b, err := os.ReadFile(filepath.Join(a.local, "Paradise", "paradise.json")); err == nil {
 		json.Unmarshal(b, &c)
 	}
-	up := filepath.Dir(a.here)
-	engine := firstFile(c.Vodka, filepath.Join(a.here, "vodka.exe"), filepath.Join(a.here, "vodka-win64", "vodka.exe"), filepath.Join(up, "vodka-win64", "vodka.exe"))
-	s := Setup{Game: isFile(c.Game), ModsOn: c.Opt == nil || c.Opt.Mods}
+	// Paradise 2 names its engine folder. Before it was opened once, Tequila can lie beside the two programs.
+	engine := ""
+	for _, d := range []string{c.Tequila, filepath.Join(a.here, "Tequila")} {
+		if d != "" && engine == "" {
+			engine = firstFile(filepath.Join(d, "tequila.exe"))
+		}
+	}
+	s := Setup{Game: isFile(c.Game), ModsOn: c.Options["mods"] != "off"}
 	look := []string{filepath.Join(a.here, "Paradise.exe"), filepath.Join(a.here, "Paradise", "Paradise.exe")}
 	if engine != "" {
 		s.Engine = filepath.Dir(engine)
@@ -95,9 +100,9 @@ func (s Setup) missing(server bool) string {
 	case s.Paradise == "":
 		return "Paradise.exe was not found. Put it in the same folder as ParadiseMP.exe."
 	case s.Engine == "":
-		return "The Paradise engine was not found. Open Paradise and choose it on the Files tab."
+		return "Tequila is not set up. Open Paradise and press Connect Tequila."
 	case !s.Game:
-		return "Open Paradise and choose your game file on the Files tab first."
+		return "Open Paradise and press Connect the game first."
 	case server && !s.Mod:
 		return "The multiplayer mod is missing. Put sixm.dll and sixm_host.dll in " + filepath.Join(s.Engine, "mods") + "."
 	case server && !s.ModsOn:

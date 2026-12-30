@@ -2,6 +2,22 @@
 
 Newest first.
 
+## 2.0.0 TEST
+
+### What changed
+- New engine: Paradise now runs the game with Tequila 1.0.0, made by recompdev ([recompdev/tequila](https://github.com/recompdev/tequila)). The old engine and everything that belonged to it is gone
+- New look: every page is made new, with seven sections: Home, Play, Graphics, Engine, Mod Manager, Settings and Patch Notes
+- Native and Classic: choose how the game runs. Native builds render.pack once at its first start. That can take several minutes, and Paradise shows how far it is
+- Graphics: more than 200 settings of Tequila with a search, eleven presets, and your own presets to save, compare, import and export
+- What your card cannot do is marked and says why, for NVIDIA, AMD and Intel
+- Connection: you choose the Tequila folder and game_scarlett_master.exe. Paradise uses only these two places and searches nothing
+- Engine page: installs, checks, repairs and updates Tequila with its SHA-256, and goes back to an older version
+- Tequila comes with it: Paradise-Full.zip has it inside. With Paradise.zip one button sets up everything
+- Tequila's menu in the game (F10) has the colors of Paradise
+- Shaders: Paradise offers to prepare them before the first start, and says when the NVIDIA profile is not set
+- Launch check: shows before the start what is missing and how to fix it
+- Your saves, settings and mods stay. Paradise copies your settings before every change
+
 ## 1.26.0
 
 ### What changed

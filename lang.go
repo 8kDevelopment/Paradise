@@ -1,49 +1,16 @@
 package main
 
-import "encoding/json"
-
-type language struct {
-	ID   string   `json:"id"`
-	Name string   `json:"name"`
-	S    []string `json:"s"`
-}
-
-var (
-	languages []language
-	words     map[string]string
-	langID    string
+import (
+	_ "embed"
+	"encoding/json"
 )
 
-func setLang(id string) {
-	if languages == nil {
-		b, _ := assets.ReadFile("assets/lang.json")
-		json.Unmarshal(b, &languages)
-	}
-	words, langID = nil, id
-	for _, l := range languages {
-		if l.ID == id && id != "en" {
-			words = map[string]string{}
-			for i, s := range l.S {
-				words[languages[0].S[i]] = s
-			}
-		}
-	}
-}
+// The texts are English in the pages. words holds the translations, by language and English text.
 
-// tr returns the text in the chosen language, or the English text when there is no translation.
-func tr(s string) string {
-	if w, ok := words[s]; ok {
-		return w
-	}
-	return s
-}
+//go:embed lang.json
+var langJSON []byte
 
-func fontGroup(id string) string {
-	switch id {
-	case "zh", "zt", "th", "ar":
-		return id
-	case "fa":
-		return "ar"
-	}
-	return ""
-}
+var words = func() (w map[string]map[string]string) { must(json.Unmarshal(langJSON, &w)); return }()
+
+var languages = [][2]string{{"en", "English"}, {"es", "Español"}, {"fr", "Français"}, {"de", "Deutsch"}, {"it", "Italiano"}, {"pt", "Português"}, {"nl", "Nederlands"}, {"pl", "Polski"}, {"ro", "Română"},
+	{"tr", "Türkçe"}, {"ca", "Català"}, {"gl", "Galego"}, {"ru", "Русский"}, {"uk", "Українська"}, {"zh", "简体中文"}, {"zt", "繁體中文"}, {"th", "ไทย"}, {"ar", "العربية"}, {"fa", "فارسی"}, {"ja", "日本語"}, {"ko", "한국어"}, {"vi", "Tiếng Việt"}}

@@ -1,4 +1,6 @@
-# Paradise Core: the engine
+# Paradise Core: the engine of Paradise 1
+
+Paradise 2 runs the game with [Tequila](https://github.com/recompdev/tequila) by recompdev and does not use Paradise Core any more.
 
 Paradise Core is the engine that `Paradise.exe` starts. Its file is named `vodka.exe`, because mods look for that name.
 It is based on the GPL-3.0 engine VODKA 0.9.2. See `NOTICE.txt` in each download for the credits.

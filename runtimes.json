@@ -1,0 +1,167 @@
+[
+ {
+  "id": "agility",
+  "title": "Direct3D 12 Agility SDK 1.620.2",
+  "folder": "D3D12",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/1.620.2/microsoft.direct3d.d3d12.1.620.2.nupkg",
+  "pin": "",
+  "base": "",
+  "files": [
+   {
+    "name": "D3D12Core.dll",
+    "inside": "build/native/bin/x64/D3D12Core.dll",
+    "sha": "70a6d47d335b4a15180544c01a35b84474522a369dc582d85fe057313a3aeaa0"
+   },
+   {
+    "name": "LICENSE.txt",
+    "inside": "LICENSE.txt",
+    "sha": "c30b054818f141f016901bbb6260069bed3bdb0ee30bbad52f389258ec1a50af"
+   }
+  ]
+ },
+ {
+  "id": "sdl",
+  "title": "SDL3 3.4.20",
+  "folder": "",
+  "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-3.4.20-win32-x64.zip",
+  "pin": "",
+  "base": "",
+  "files": [
+   {
+    "name": "SDL3.dll",
+    "inside": "SDL3.dll",
+    "sha": "66844f10251cc1c10619ed5d8e4e3224f564900ee6d69ba87d63de782addae40"
+   },
+   {
+    "name": "LICENSE.txt",
+    "inside": "LICENSE.txt",
+    "sha": "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd"
+   }
+  ]
+ },
+ {
+  "id": "dlss",
+  "title": "NVIDIA DLSS 310.9.16",
+  "folder": "dlss",
+  "url": "",
+  "pin": "",
+  "base": "https://github.com/NVIDIA/DLSS/raw/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Windows_x86_64/rel",
+  "files": [
+   {
+    "name": "nvngx_dlss.dll",
+    "inside": "",
+    "sha": "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e"
+   }
+  ]
+ },
+ {
+  "id": "dlss-rr",
+  "title": "NVIDIA DLSS Ray Reconstruction 310.9.16",
+  "folder": "dlss",
+  "url": "",
+  "pin": "",
+  "base": "https://github.com/NVIDIA/DLSS/raw/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Windows_x86_64/rel",
+  "files": [
+   {
+    "name": "nvngx_dlssd.dll",
+    "inside": "",
+    "sha": "b49435ae346f227feafe7bbe937d88277ea0ee7323975ec06488f377fdb46cee"
+   }
+  ]
+ },
+ {
+  "id": "fsr",
+  "title": "AMD FidelityFX 2.4.0",
+  "folder": "fsr",
+  "url": "",
+  "pin": "",
+  "base": "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/raw/7539ae8b6568ad29ed78a753404351daf3b5cca7/Kits/FidelityFX/signedbin",
+  "files": [
+   {
+    "name": "amd_fidelityfx_loader_dx12.dll",
+    "inside": "",
+    "sha": "e2191d3c0828be45eb8affd4e3ec0378f2293adc345b772a7170edcf3b021ecb"
+   },
+   {
+    "name": "amd_fidelityfx_upscaler_dx12.dll",
+    "inside": "",
+    "sha": "aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace"
+   },
+   {
+    "name": "amd_fidelityfx_framegeneration_dx12.dll",
+    "inside": "",
+    "sha": "e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6"
+   }
+  ]
+ },
+ {
+  "id": "xess",
+  "title": "Intel XeSS 3.0.2",
+  "folder": "xess",
+  "url": "https://github.com/intel/xess/releases/download/v3.0.2/XeSS_SDK_3.0.2.zip",
+  "pin": "88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990",
+  "base": "",
+  "files": [
+   {
+    "name": "libxess.dll",
+    "inside": "bin/libxess.dll",
+    "sha": "251659dd84a3e84de67c886a4186e01f3eca49b00641906fe38bb6b807e5d5b7"
+   },
+   {
+    "name": "libxess_fg.dll",
+    "inside": "bin/libxess_fg.dll",
+    "sha": "ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27"
+   },
+   {
+    "name": "libxell.dll",
+    "inside": "bin/libxell.dll",
+    "sha": "d2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7"
+   },
+   {
+    "name": "LICENSE.txt",
+    "inside": "LICENSE.txt",
+    "sha": "784be42c39a4a4d03cf85d88e15e59d75828fca773ce45b8dbfffbd7eaf208df"
+   }
+  ]
+ },
+ {
+  "id": "streamline",
+  "title": "NVIDIA Streamline 2.14.16",
+  "folder": "streamline",
+  "url": "https://github.com/NVIDIA-RTX/Streamline/releases/download/v2.14.16/streamline-sdk-v2.14.16.zip",
+  "pin": "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b",
+  "base": "",
+  "files": [
+   {
+    "name": "sl.interposer.dll",
+    "inside": "bin/x64/sl.interposer.dll",
+    "sha": "b1d7395aebd7b9722841d64dcf7433680020b6a8e421f851c16d5ba0c2182edf"
+   },
+   {
+    "name": "sl.common.dll",
+    "inside": "bin/x64/sl.common.dll",
+    "sha": "38eea3b4209afc455636ea372b5933d65fcc13becec6c84d101dcfc4d8648f75"
+   },
+   {
+    "name": "sl.dlss_g.dll",
+    "inside": "bin/x64/sl.dlss_g.dll",
+    "sha": "3ed9538df724993bea8a050195a6a78b9c8c8a566d5b05ade477aab3c390e90f"
+   },
+   {
+    "name": "sl.reflex.dll",
+    "inside": "bin/x64/sl.reflex.dll",
+    "sha": "443577e869352436ff7ec8f4d9c90418d3e95368436ce219261e0f4f07a38122"
+   },
+   {
+    "name": "sl.pcl.dll",
+    "inside": "bin/x64/sl.pcl.dll",
+    "sha": "5698c38e722318681f215c9fe68e45b9bedd51378acc699d8eee26e961e57770"
+   },
+   {
+    "name": "nvngx_dlssg.dll",
+    "inside": "bin/x64/nvngx_dlssg.dll",
+    "sha": "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7"
+   }
+  ]
+ }
+]

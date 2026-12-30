@@ -2,6 +2,12 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.6.0 TEST
+### What changed
+- Works with Paradise 2 and Tequila
+- Finds Tequila and your game through Paradise, or in a Tequila folder beside it
+- Comes with Paradise 2.0.0
+
 ## 0.5.3
 ### What changed
 - Comes with Paradise 1.26.0: Upscaling quality, less input delay on Intel Arc, and a memory check before the game

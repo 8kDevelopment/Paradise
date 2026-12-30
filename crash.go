@@ -28,6 +28,8 @@ const (
 // Crash is what is known about one fault.
 type Crash struct {
 	Why     string
+	What    string // most likely cause
+	Try     string
 	Code    uint32
 	Coded   bool // Code is the game's own
 	Took    time.Duration
@@ -113,7 +115,7 @@ var (
 
 // endedWell is true when the player closed the game in the ordinary way.
 func endedWell(log string) bool {
-	i := strings.LastIndex(log, "title: suspending (window closed)")
+	i := max(strings.LastIndex(log, "title: suspending (window closed)"), strings.LastIndex(log, "title: suspending (window gone)"))
 	return i >= 0 && !faultRE.MatchString(log[i:]) && !panicRE.MatchString(log[i:])
 }
 
@@ -153,9 +155,6 @@ var codeNames = map[uint32]string{
 	101: "internal error of the engine", 1: "ended with an error, or closed by force (Task Manager)",
 }
 
-var cardParts = []string{"nvwgf2umx", "nvoglv", "nvlddmkm", "nvrtum", "nvgpucomp", "amdxc64", "amdkmdag", "amdxx64", "atidxx64", "igd12um", "igdkmd", "igc64", "igxelp", "d3d12core"}
-var genParts = []string{"sl.", "nvngx", "mfgunlocker", "rtxmfg", "rtx40mfg", "amd_fidelityfx", "libxess", "libxell", "igxess"}
-
 func starts(name string, list []string) bool {
 	name = strings.ToLower(name)
 	return slices.ContainsFunc(list, func(p string) bool { return strings.HasPrefix(name, strings.ToLower(p)) })
@@ -173,116 +172,11 @@ func modOf(dll string, mods []string) string {
 	return best
 }
 
-func module(at string) string {
-	at = at[strings.LastIndexAny(at, `\/`)+1:]
-	n, _, _ := strings.Cut(at, "+")
-	return n
-}
-
-// changeRE is the line for a choice the player made in the F10 menu that the game was given at once.
-var changeRE = regexp.MustCompile(`(?m)^settings\s+given at once to the title's settings manager \([^)\n]*\): ([a-z0-9_]+)=(\S+)`)
-
-var changeNames = map[string]string{
-	"shadow_particle_shadows": "Particle shadows", "shadow_long_shadows": "Long shadows", "rt_dynamic_shadows": "Ray-traced moving shadows",
-	"global_illumination_quality": "Global illumination", "rt_local_shadows": "Ray-traced local shadows",
-}
-
-// changed names the setting that was switched right before the crash: at most two lines of the log lie between.
-func changed(log string) string {
-	at := strings.Index(log, "larp: first-chance exception")
-	if m := faultRE.FindStringIndex(log); m != nil && (at < 0 || m[0] < at) {
-		at = m[0]
-	}
-	if at < 0 {
-		return ""
-	}
-	all := changeRE.FindAllStringSubmatchIndex(log[:at], -1)
-	if all == nil {
-		return ""
-	}
-	m := all[len(all)-1]
-	if strings.Count(log[m[1]:at], "\n") > 3 {
-		return ""
-	}
-	key, to := log[m[2]:m[3]], strings.TrimRight(log[m[4]:m[5]], ",")
-	if n := changeNames[key]; n != "" {
-		key = n
-	}
-	return strings.ReplaceAll(key, "_", " ") + " (set to " + to + ")"
-}
-
-// cause says in plain words what most likely happened, and what the player can try.
-func (c *Crash) cause() (string, string) {
-	log := paintRE.ReplaceAllString(c.Log, "")
-	part, low := faultPart(log), strings.ToLower(log)
-	code, where, frames := c.Code, "", []string{}
-	if m := faultRE.FindStringSubmatch(part); m != nil {
-		fmt.Sscanf(m[1], "0x%x", &code)
-		where = module(m[2])
-		for _, f := range frameRE.FindAllStringSubmatch(part, 40) {
-			frames = append(frames, f[1])
-		}
-	}
-	card, memory, blue, drive := false, false, false, false
-	for _, e := range c.Events {
-		s := strings.ToLower(e.Source)
-		card = card || s == "display" || s == "nvlddmkm" || strings.HasPrefix(s, "amdkm") || strings.HasPrefix(s, "igfx")
-		memory = memory || strings.Contains(s, "resource-exhaustion")
-		blue = blue || strings.Contains(s, "systemerrorreporting") || strings.Contains(s, "kernel-power") && e.ID == 41
-		drive = drive || (s == "disk" || s == "ntfs" || s == "stornvme" || s == "storahci")
-		if where == "" && s == "application error" && len(e.Data) > 3 && !strings.EqualFold(e.Data[3], "unknown") {
-			where = e.Data[3]
-		}
-	}
-	mod := modOf(where, c.Mods)
-	for i := 0; mod == "" && i < min(len(frames), 12); i++ {
-		mod = modOf(frames[i], c.Mods)
-	}
-	const save = "Send this report if it happens again."
-	switch {
-	case c.Why == whyApp:
-		return "Paradise itself crashed.", "Open Paradise again and send this report."
-	case c.Why == whyAsked && part == "":
-		return "No crash was found in the last game log.", "Write what you saw when you send this report, and add a screenshot."
-	case badGameLog(log):
-		return "The engine could not read the game file. It is damaged or not complete.", "Check the game file in Settings, Files."
-	case strings.Contains(low, "windows commit limit reached"), strings.Contains(low, "llvm error: out of memory"), code == 0xC000012D, code == 0xC0000017, memory:
-		return "The PC ran out of memory.", "Close other programs, let Windows manage the page file, and keep 20 GB free on the system drive."
-	case mod == "" && changed(log) != "":
-		return "The game crashed right after this was changed in the F10 menu: " + changed(log) + ".", "Start the game again and leave that setting alone while you play. On Intel Arc, get the newest engine in System, Versions."
-	case mod != "":
-		return "The crash happened in or near a mod: " + mod + ".", "Update that mod, or turn it off and try again."
-	case blue && c.Why == whyPC:
-		return "Windows stopped or restarted, so the game had no chance to say why.", "Update the graphics driver and check the PC for heat. An overclock can cause this too."
-	case barOff(log) && gpuLost(part):
-		return "The graphics driver stopped, and Resizable BAR looks switched off. Intel Arc cards need it.", "Switch on Above 4G Decoding and Resizable BAR in the BIOS of the PC."
-	case strings.Contains(low, "host gpu failure"), gpuLost(part), code >= 0x887A0005 && code <= 0x887A0007, card:
-		return "The graphics driver stopped or restarted.", "Install the newest graphics driver, choose a lower preset, and turn off an overclock."
-	case starts(where, genParts):
-		return "The crash happened in frame generation (" + where + ").", "Choose another frame generation type, or turn it off."
-	case starts(where, cardParts):
-		return "The crash happened in the graphics driver (" + where + ").", "Install the newest graphics driver, then press Build shaders once."
-	case strings.EqualFold(where, "RTSSHooks64.dll"), strings.Contains(strings.ToLower(part), "rtsshooks64"):
-		return "RivaTuner (RTSS) was part of the crash.", "Close RivaTuner and MSI Afterburner, then try again."
-	case code == 0xC0000006, drive:
-		return "Windows could not read a file from a drive.", "Check the drive with the game for errors."
-	case panicRE.MatchString(part):
-		return "The engine stopped on an internal error.", save
-	case code == 0xC0000135, code == 0xC0000142, code == 0xC000007B:
-		return "A file the engine needs is missing or damaged.", "Press Check at Runtime files in System, Tools."
-	case code == 1 && part == "":
-		return "The game was closed by force, or it stopped with an error.", "If it was frozen, write that when you send this report."
-	case where != "":
-		return "The crash happened in " + where + ". The reason is not clear yet.", save
-	}
-	return "The reason is not clear yet.", save
-}
-
 // ---- the zip ----
 
 func (c *Crash) text() string {
 	var b strings.Builder
-	why, try := c.cause()
+	why, try := first(c.What, "The reason is not clear yet."), first(c.Try, "Send this report if it happens again.")
 	head := func(s string) { fmt.Fprintf(&b, "\n%s\n%s\n", s, strings.Repeat("-", len(s))) }
 	fmt.Fprintf(&b, "PARADISE CRASH REPORT\n\n%s\nMost likely: %s\nTry this:    %s\n\nSend the whole zip. Your name, PC name, IP addresses and passwords were taken out.\n", c.Why, why, try)
 	head("WHAT HAPPENED")
@@ -330,14 +224,6 @@ func (c *Crash) text() string {
 		}
 	}
 	return b.String()
-}
-
-func cut(s string, n int) string {
-	s = strings.TrimRight(s, "\r")
-	if len(s) > n {
-		s = strings.ToValidUTF8(s[:n], "") + "…"
-	}
-	return s
 }
 
 var (

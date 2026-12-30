@@ -164,8 +164,8 @@ end)
 <meta charset="utf-8">
 <title>NAME</title>
 <style>
-  body { margin: 0; font: 16px system-ui, sans-serif; color: #eef5f1 }
-  #box { display: none; position: fixed; inset: 0; margin: auto; width: 320px; height: 150px; padding: 24px; background: #162322; border-radius: 12px }
+  body { margin: 0; font: 16px system-ui, sans-serif; color: #f4f5fb }
+  #box { display: none; position: fixed; inset: 0; margin: auto; width: 320px; height: 150px; padding: 24px; background: #141724; border-radius: 12px }
   button { font: inherit; padding: 8px 18px; border: 0; border-radius: 8px; background: #ffa638; cursor: pointer }
 </style>
 <div id="box"><p id="text"></p><button id="close">Close</button></div>
@@ -396,9 +396,9 @@ func stamp(dir string) string {
 func (s *devServer) index(all []Script) []byte {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><meta charset="utf-8"><title>Paradise page tester</title><style>
-body{margin:0;padding:28px 36px;background:#0d1716;color:#eef5f1;font:15px system-ui,sans-serif}h1{font-size:22px;margin:0 0 4px}p{color:#a3b7b2;margin:0 0 20px}
-a,div.r{display:block;max-width:640px;padding:14px 18px;margin:0 0 8px;background:#162322;border-radius:10px;color:#eef5f1;text-decoration:none}a:hover{background:#1d2e2c}div.r{color:#a3b7b2}
-h2{font-size:16px;margin:26px 0 8px}pre{white-space:pre-wrap;color:#a3b7b2;font:13px ui-monospace,Consolas,monospace}</style><h1>Page tester</h1><p>Pages reload by themselves when you save a file.</p>`)
+body{margin:0;padding:28px 36px;background:#07080d;color:#f4f5fb;font:15px system-ui,sans-serif}h1{font-size:22px;margin:0 0 4px}p{color:#aab0c6;margin:0 0 20px}
+a,div.r{display:block;max-width:640px;padding:14px 18px;margin:0 0 8px;background:#141724;border-radius:10px;color:#f4f5fb;text-decoration:none}a:hover{background:#1f2337}div.r{color:#aab0c6}
+h2{font-size:16px;margin:26px 0 8px}pre{white-space:pre-wrap;color:#aab0c6;font:13px ui-monospace,Consolas,monospace}</style><h1>Page tester</h1><p>Pages reload by themselves when you save a file.</p>`)
 	sort.Slice(all, func(i, j int) bool { return all[i].Name < all[j].Name })
 	for _, r := range all {
 		if r.UI == "" || strings.Contains(r.UI, "://") {
@@ -421,7 +421,7 @@ const F=window.fetch;window.fetch=(u,o)=>F(typeof u==='string'||u instanceof URL
 const O=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){return O.call(this,m,fix(u),...a)}
 let v;setInterval(async()=>{if(document.hidden)return;try{const n=await(await F('/v/'+R)).text();if(v&&n!==v)location.reload();v=n}catch{}},1000)
 addEventListener('DOMContentLoaded',()=>{const h=document.createElement('div');h.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483647';const s=h.attachShadow({mode:'open'})
-s.innerHTML='<style>form{display:flex;gap:6px;padding:8px;background:#162322;border-radius:10px;font:13px system-ui;box-shadow:0 2px 12px #0006}input{width:300px;font:12px Consolas,monospace;background:#0d1716;color:#eef5f1;border:1px solid #4a615d;border-radius:6px;padding:6px 8px}button,a{font:inherit;border:0;border-radius:6px;padding:6px 10px;background:#23403b;color:#eef5f1;cursor:pointer;text-decoration:none}.bad{border-color:#ff8a6b}</style><form><a href="/">All pages</a><input aria-label="Message from client.lua, as JSON" spellcheck="false"><button>Send message</button></form>'
+s.innerHTML='<style>form{display:flex;gap:6px;padding:8px;background:#141724;border-radius:10px;font:13px system-ui;box-shadow:0 2px 12px #0006}input{width:300px;font:12px Consolas,monospace;background:#07080d;color:#f4f5fb;border:1px solid #4a615d;border-radius:6px;padding:6px 8px}button,a{font:inherit;border:0;border-radius:6px;padding:6px 10px;background:#23403b;color:#f4f5fb;cursor:pointer;text-decoration:none}.bad{border-color:#ff8a6b}</style><form><a href="/">All pages</a><input aria-label="Message from client.lua, as JSON" spellcheck="false"><button>Send message</button></form>'
 const i=s.querySelector('input'),k='m:'+R;i.value=sessionStorage.getItem(k)||'{"action":"open","text":"Hello"}'
 s.querySelector('form').onsubmit=e=>{e.preventDefault();try{const d=JSON.parse(i.value);i.className='';sessionStorage.setItem(k,i.value);window.dispatchEvent(new MessageEvent('message',{data:d}))}catch{i.className='bad'}}
 document.body.append(h)})})()</script>`
