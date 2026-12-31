@@ -43,15 +43,15 @@ with zipfile.ZipFile(os.path.join(out, 'Paradise.zip'), 'w', zipfile.ZIP_DEFLATE
 tequila = os.environ.get('TEQUILA_ZIP')  # the official tequila-win64.zip: also makes Paradise-Full.zip
 if tequila:
     import hashlib, json
-    want = json.load(open('known.json'))
-    assert hashlib.sha256(open(tequila, 'rb').read()).hexdigest() == want['zip'], 'this is not the official Tequila'
+    want = json.load(open('known.json'))[0]
+    assert hashlib.sha256(open(tequila, 'rb').read()).hexdigest() == want['Zip'], 'this is not the official Tequila'
     with zipfile.ZipFile(tequila) as t, zipfile.ZipFile(os.path.join(out, 'Paradise.zip')) as p, zipfile.ZipFile(os.path.join(out, 'Paradise-Full.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
         for f in p.infolist(): z.writestr(f, p.read(f), zipfile.ZIP_DEFLATED)
         for f in t.infolist():
             if not f.is_dir(): z.writestr('Paradise/Tequila/' + f.filename.replace('\\', '/'), t.read(f), zipfile.ZIP_DEFLATED)
-        z.writestr('Paradise/Tequila/PARADISE-NOTE.txt', crlf('TEQUILA.txt').replace('TVERSION', want['version']))
+        z.writestr('Paradise/Tequila/PARADISE-NOTE.txt', crlf('TEQUILA.txt').replace('TVERSION', want['Version']))
 with zipfile.ZipFile(os.path.join(out, 'Paradise-source.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(glob.glob('*.go') + glob.glob('*.txt') + glob.glob('*.py') + glob.glob('*.json') + glob.glob('ui/*') + glob.glob('assets/*') + glob.glob('tools/*') + ['go.mod', 'LICENSE', 'icon.png', 'rsrc_windows_amd64.syso']):
+    for f in sorted(glob.glob('*.go') + glob.glob('*.txt') + glob.glob('*.py') + glob.glob('*.json') + glob.glob('ui/*') + glob.glob('assets/*') + glob.glob('tools/*') + glob.glob('scenes/*') + ['go.mod', 'LICENSE', 'icon.png', 'rsrc_windows_amd64.syso']):
         z.write(f, 'paradise/' + f)
 for f in ('Paradise.zip', 'Paradise-source.zip'): assert zipfile.ZipFile(os.path.join(out, f)).testzip() is None
 print(f'Paradise {new} is ready in {out}. GitHub release tag: v{new}')

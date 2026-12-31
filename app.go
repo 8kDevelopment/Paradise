@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,6 +28,7 @@ type App struct {
 	subs   map[chan struct{}]bool
 	online struct { // what was read from the internet
 		engine []release
+		dev    []release
 		app    []release
 		at     time.Time
 		err    string
@@ -207,6 +209,13 @@ func sentence(err error) string {
 	return s
 }
 
+func sentenceOf(s string) string {
+	if s == "" {
+		return ""
+	}
+	return sentence(errors.New(s))
+}
+
 // ---- the connection ----
 
 // setEngine connects the chosen Tequila folder. The player may also choose a file in it.
@@ -300,8 +309,12 @@ func (a *App) test(say func(string, int64, int64)) (string, error) {
 // ---- starting ----
 
 func (a *App) launch() Launch {
-	ini, _ := loadIni(a.data())
-	return Launch{Dir: a.conf().Engine, Game: a.conf().Game, Data: a.data(), Cache: a.cache(), Logs: a.logs(), Opt: a.conf().Opt, Ini: ini, HW: a.hard(), Lang: engineLang(a.conf().Lang), Lost: a.conf().Lost, Prepared: a.prepared(),
+	text, _ := readText(iniPath(a.data()))
+	ini, hw := readIni(text), a.hard()
+	if s := screens(); len(s) > 0 {
+		hw.Screens = s // a monitor may have been plugged in since
+	}
+	return Launch{Chosen: chosenSize(text), Old: olderThan(inspect(a.conf().Engine), "1.1.0"), Dir: a.conf().Engine, Game: a.conf().Game, Data: a.data(), Cache: a.cache(), Logs: a.logs(), Opt: a.conf().Opt, Ini: ini, HW: hw, Lang: engineLang(a.conf().Lang), Lost: a.conf().Lost, Prepared: a.prepared(),
 		Join: joinWaits(a.local, time.Now())}
 }
 
@@ -345,7 +358,7 @@ func (a *App) checks() (out []Check) {
 	case a.hard().Vendor == "":
 		add("Graphics card", 2, "No known graphics card was found.", "")
 	case a.hard().VRAM > 0 && a.hard().VRAM < 5.5:
-		add("Graphics card", 2, fmt.Sprintf("%s has only %.0f GB of video memory. Use a low preset.", a.hard().GPU, a.hard().VRAM), "")
+		add("Graphics card", 2, fmt.Sprintf("%s has only %.0f GB of video memory. Tequila saves as much of it as it can. Use Very Low or Low.", a.hard().GPU, a.hard().VRAM), "")
 	default:
 		add("Graphics card", 1, fmt.Sprintf("%s, %.0f GB", a.hard().GPU, a.hard().VRAM), "")
 	}
@@ -355,8 +368,25 @@ func (a *App) checks() (out []Check) {
 	case a.hard().RAM > 0:
 		add("Memory", 1, fmt.Sprintf("%.0f GB, %.0f GB with the page file", a.hard().RAM, a.hard().Commit), "")
 	}
+	if a.hard().smtOff() {
+		add("Processor", 2, "Your X3D processor shows only one thread for each core, so SMT seems to be off in the BIOS. The game can run better with it on.", "")
+	}
+	if l := overlays(); slices.Contains(l, "rtss.exe") {
+		add("Overlays", 2, "RivaTuner (RTSS) is running. Its overlay can crash frame generation. Close it if you have problems.", "")
+	} else if len(l) > 0 {
+		add("Overlays", 1, "MSI Afterburner is running without RivaTuner. That is fine.", "")
+	}
+	if o := a.conf().Opt.get("optiscaler"); o != "off" {
+		if !optiSources(a.conf().Engine, a.hard().Vendor) {
+			add("OptiScaler", 2, "Files are missing, so the game starts without it.", "")
+		} else if quickSHA(filepath.Join(a.conf().Engine, "dlssg-to-xefg", optiPlugin)) != optiBuild {
+			add("OptiScaler", 2, "Your dlssg-to-xefg is not build 37, which Tequila 1.1.0 is made for.", "")
+		} else {
+			add("OptiScaler", 1, "Ready, "+o, "")
+		}
+	}
 	if native {
-		s := nativeState(a.conf().Engine, a.cache())
+		s := nativeState(a.conf().Engine, a.cache(), a.conf().Pack)
 		switch {
 		case !e.Native:
 			add("Native mode", 0, "Files of Native are missing: "+strings.Join(e.Missing, ", ")+".", "repair")
@@ -366,6 +396,8 @@ func (a *App) checks() (out []Check) {
 			add("Native mode", 2, "Your game is not version 1.0.2.1, so Tequila will start Classic instead.", "")
 		case !s.Made && s.Room != "":
 			add("Native mode", 0, s.Room, "")
+		case s.Stale:
+			add("Native mode", 2, "Tequila is new, so render.pack is built again once at the next start. This can take several minutes. It is not an error.", "")
 		case !s.Made:
 			add("Native mode", 2, "The first start builds render.pack once. This can take several minutes, up to half an hour. It is not an error.", "")
 		default:
@@ -375,8 +407,12 @@ func (a *App) checks() (out []Check) {
 		add("Classic mode", 0, "The shader-replace folder is missing.", "repair")
 	} else {
 		add("Classic mode", 1, "Shader cache: "+gb(a.cacheSize()), "")
-		if !a.prepared() {
+		if p := a.conf().Prepared; p != "" && !a.prepared() {
+			add("Shaders", 2, "Tequila or your driver is new, so changed shaders are made again at the next start. What still fits is kept.", "prepare")
+		} else if p == "" {
 			add("Shaders", 2, "Not prepared for this Tequila and driver yet. Without it the first start stutters for a long time.", "prepare")
+		} else if a.unbuilt() {
+			add("Shaders", 2, "Translated, but not all are built for your graphics card yet. The next start goes on with it.", "")
 		} else {
 			add("Shaders", 1, "Prepared", "")
 		}
@@ -407,8 +443,27 @@ func (a *App) checks() (out []Check) {
 	return
 }
 
+var overlayMemo struct {
+	sync.Mutex
+	at time.Time
+	l  []string
+}
+
+// overlays looks every ten seconds at most for programs that draw over a game.
+func overlays() []string {
+	overlayMemo.Lock()
+	defer overlayMemo.Unlock()
+	if time.Since(overlayMemo.at) > 10*time.Second {
+		overlayMemo.at, overlayMemo.l = time.Now(), runningOf("rtss.exe", "MSIAfterburner.exe")
+	}
+	return overlayMemo.l
+}
+
 // prepStamp changes with Tequila and with the graphics driver: then shaders are made anew.
 func (a *App) prepStamp() string { return inspect(a.conf().Engine).Build + "|" + a.hard().Driver }
+
+// unbuilt tells that Classic still has many shaders to build for the card. A few are always left, for new places.
+func (a *App) unbuilt() bool { n := a.conf().Left; return n < 0 || n > 500 }
 
 func (a *App) prepared() bool { return a.conf().Prepared == a.prepStamp() }
 
@@ -442,13 +497,24 @@ func missing(dir string, h Hardware) (out []string) {
 }
 
 // play starts the game through Tequila.
-func (a *App) play() error {
+func (a *App) play() error { return a.start("", false) }
+
+// playBench runs a benchmark, in Native mode and on the copy of the saves in out.
+func (a *App) playBench(out string) error { return a.start(out, false) }
+
+func (a *App) start(bench string, quick bool) error {
 	for _, c := range a.checks() {
 		if c.OK == 0 {
 			return errors.New(c.Name + ": " + c.Text)
 		}
 	}
 	l := a.launch()
+	if bench != "" {
+		l.Opt, l.Join = with(l.Opt, "engine", "native"), false
+	}
+	if quick {
+		l.Opt = with(l.Opt, "lazy_pipelines", "on") // for this start only
+	}
 	native := l.native()
 	if native && findGame(filepath.Join(l.Dir, "native", engineExe)) != nil {
 		return errors.New("the game is still running. Close it first")
@@ -458,15 +524,15 @@ func (a *App) play() error {
 		defer a.mu.Unlock()
 		return errBusy(a.st.Kind)
 	}
-	a.st = Status{Kind: "play", Phase: "start", Message: "Starting the game", Active: true, Since: time.Now()}
+	a.st = Status{Kind: "play", Phase: "start", Message: "Starting the game", Active: true, Bench: bench != "", Since: time.Now()}
 	a.lines = nil
 	a.mu.Unlock()
 	a.changed()
-	go a.playNow(l, native)
+	go a.playNow(l, native, bench)
 	return nil
 }
 
-func (a *App) playNow(l Launch, native bool) {
+func (a *App) playNow(l Launch, native bool, bench string) {
 	end := func(bad bool, text, hint string) {
 		a.mu.Lock()
 		a.st = Status{Kind: "play", Message: text, Failed: bad, Hint: hint}
@@ -482,13 +548,17 @@ func (a *App) playNow(l Launch, native bool) {
 			return
 		}
 	}
-	if a.conf().Backup {
+	if bench != "" {
+		defer os.RemoveAll(filepath.Join(bench, "data")) // the copy; the results stay
+	}
+	if a.conf().Backup && bench == "" {
 		if s := a.saves(); isDir(s) {
 			makeBackup(s, a.saveBackups(), time.Now())
 		}
 	}
-	if err := optiSync(l.Dir, native, l.Opt.get("optiscaler")); err != nil {
+	if err := optiSync(l.Dir, native, l.Opt.get("optiscaler"), l.HW.Vendor); err != nil {
 		a.tell(true, sentence(err), "")
+		l.Opt = with(l.Opt, "optiscaler", "off") // it is not in place, so the game is not told of it
 	}
 	l.Bindings = ensureBindings(l.Game, l.Data)
 	x := run{exe: filepath.Join(l.Dir, engineExe), dir: l.Dir, args: l.args(), boost: a.conf().Boost}
@@ -501,6 +571,12 @@ func (a *App) playNow(l Launch, native bool) {
 		clearMaking(x.making)
 		putLogsAway(x.log)
 		vars[makingEnv] = x.making
+	}
+	if bench != "" {
+		for k, v := range benchVars(bench) {
+			vars[k] = v
+		}
+		delete(vars, "SIXM_LAUNCH_JOIN")
 	}
 	x.env = environ(os.Environ(), vars)
 	if a.hard().Vendor == "nvidia" && a.conf().Profile != inspect(l.Dir).Build {
@@ -520,7 +596,7 @@ func (a *App) playNow(l Launch, native bool) {
 			s.Phase, s.Message = "running", "The game is running"
 		}
 	})
-	if a.conf().Minimise && a.ui != nil && (!native || nativeState(l.Dir, l.Cache).Made) {
+	if a.conf().Minimise && a.ui != nil && (!native || nativeState(l.Dir, l.Cache, a.conf().Pack).Made) {
 		a.ui.Minimise() // the first Native start shows its progress instead
 	}
 	started := time.Now()
@@ -538,7 +614,11 @@ func (a *App) playNow(l Launch, native bool) {
 		end(true, sentence(err), "")
 		return
 	}
-	what, try := explain("play", r, crashTail(l.Data, time.Now()))
+	data := l.Data
+	if bench != "" {
+		data = filepath.Join(bench, "data")
+	}
+	what, try := explain("play", r, crashTail(data, time.Now()))
 	logText := strings.Join(a.tail(4000), "\n")
 	if endedWell(logText) {
 		what, try = "", ""
@@ -549,9 +629,18 @@ func (a *App) playNow(l Launch, native bool) {
 		if r.Found.NotNative != "" {
 			mode = "classic"
 		}
+		if bench != "" {
+			return
+		}
 		a.Last = &Played{When: ago(started), Took: int(r.Took.Minutes()), Mode: mode, End: what}
+		if r.Found.Counted && !r.Native {
+			a.Left = r.Found.Left
+		}
 		if r.Made {
 			a.log("Native built render.pack")
+		}
+		if r.Native && r.Found.NotNative == "" {
+			a.Pack = inspect(l.Dir).Build
 		}
 	})
 	if what != "" {
@@ -560,6 +649,14 @@ func (a *App) playNow(l Launch, native bool) {
 		return
 	}
 	switch {
+	case bench != "" && !r.Cancelled:
+		if b := readBench(bench); r.Found.NotNative != "" {
+			end(true, "The benchmark did not run, because Tequila could not start Native.", "Reason: "+r.Found.NotNative)
+		} else if b.State != "completed" {
+			end(true, "The benchmark did not finish.", first(sentenceOf(b.Error), strings.Join(b.Failed, ", ")))
+		} else {
+			end(false, "The benchmark is done.", fmt.Sprintf("%.1f FPS", b.FPS))
+		}
 	case r.Found.NotNative != "" && native:
 		end(false, "Tequila ran Classic instead of Native.", "Reason: "+r.Found.NotNative)
 	case r.Cancelled:
@@ -631,7 +728,7 @@ func (a *App) prepare(say func(string, int64, int64)) (string, error) {
 	x := run{exe: filepath.Join(l.Dir, engineExe), dir: l.Dir, args: l.shaderArgs()}
 	vars := l.vars(true)
 	if native {
-		if s := nativeState(l.Dir, l.Cache); s.Room != "" && !s.Made {
+		if s := nativeState(l.Dir, l.Cache, a.conf().Pack); s.Room != "" && !s.Made {
 			return "", errors.New(s.Room)
 		}
 		x.making = filepath.Join(l.Logs, "native-progress")
@@ -656,11 +753,23 @@ func (a *App) prepare(say func(string, int64, int64)) (string, error) {
 		return "", errors.New(what + " " + try)
 	}
 	if native {
+		b := inspect(l.Dir).Build
+		a.edit(func(c *Config) { c.Pack = b })
 		return "Native is ready. The next start skips this.", nil
 	}
 	p := a.prepStamp()
-	a.edit(func(c *Config) { c.Prepared = p })
-	return "The shaders are ready.", nil
+	full := l.Opt.get("prepare_mode") == "full"
+	a.edit(func(c *Config) {
+		if c.Prepared = p; full {
+			c.Left = 0
+		} else if c.Left == 0 {
+			c.Left = -1
+		}
+	})
+	if full {
+		return "The shaders are ready.", nil
+	}
+	return "The shaders are translated. The first start still builds them for your graphics card.", nil
 }
 
 // ---- ParadiseMP leaves the chosen server for the multiplayer mod ----
@@ -694,6 +803,8 @@ func (a *App) report(why, what, try string, code uint32, since time.Time) (strin
 	add("Graphics card", fmt.Sprintf("%s, %.1f GB, DXR %d", h.GPU, h.VRAM, h.RT))
 	add("Graphics driver", h.Driver)
 	add("Memory", fmt.Sprintf("%.0f GB, %.0f GB with the page file", h.RAM, h.Commit))
+	add("Video memory class", fmt.Sprintf("%d GB, AVX2: %v, AVX-512: %v, screens: %v", h.tier(), h.AVX2, h.AVX512, h.Screens))
+	add("Programs that draw over the game", strings.Join(overlays(), ", "))
 	add("Tequila", e.Version+" "+e.Build)
 	v, _ := a.verified()
 	add("Tequila files", first(v, "not checked"))
@@ -731,6 +842,8 @@ func engineLang(l string) string {
 		return ""
 	case "pt":
 		return "pt-BR"
+	case "pp":
+		return "pt-PT"
 	case "zh":
 		return "zh-CN"
 	case "zt":

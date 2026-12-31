@@ -4,7 +4,10 @@
 
 | File | What it is |
 |---|---|
-| [Paradise-2.0.0-Full.zip](paradise/Paradise-2.0.0-Full.zip) | **Newest version, TEST**, with Tequila inside |
+| [Paradise-2.1.0-Full.zip](paradise/Paradise-2.1.0-Full.zip) | **Newest version, TEST**, with Tequila 1.1.0 inside |
+| [Paradise-2.1.0.zip](paradise/Paradise-2.1.0.zip) | The same, gets Tequila with one button |
+| [Paradise-2.1.0-source.zip](paradise/Paradise-2.1.0-source.zip) | Its source code |
+| [Paradise-2.0.0-Full.zip](paradise/Paradise-2.0.0-Full.zip) | Older version, with Tequila 1.0.0 inside |
 | [Paradise-2.0.0.zip](paradise/Paradise-2.0.0.zip) | The same, gets Tequila with one button |
 | [Paradise-2.0.0-source.zip](paradise/Paradise-2.0.0-source.zip) | Its source code |
 | [Paradise-1.26.0.zip](paradise/Paradise-1.26.0.zip) | Newest version with the old engine |
@@ -31,17 +34,20 @@ The zips of the other versions were not kept. What they changed is in [CHANGELOG
 
 ## Tequila, the engine
 
-Made by [recompdev](https://github.com/recompdev/tequila), GPL-3.0. The official release is inside Paradise-2.0.0-Full.zip, unchanged.
+Made by [recompdev](https://github.com/recompdev/tequila), GPL-3.0. The official release is inside Paradise-2.1.0-Full.zip, unchanged.
 
 | File | What it is |
 |---|---|
+| [tequila-1.1.0-source.zip](tequila/tequila-1.1.0-source.zip) | The source code of the Tequila in Paradise-2.1.0-Full.zip |
 | [tequila-1.0.0-source.zip](tequila/tequila-1.0.0-source.zip) | The source code of the Tequila in Paradise-2.0.0-Full.zip |
 
 ## ParadiseMP, the server launcher
 
 | File | What it is |
 |---|---|
-| [ParadiseMP-0.6.0.zip](paradisemp/ParadiseMP-0.6.0.zip) | **Newest version, TEST**, with Paradise 2.0.0 in it |
+| [ParadiseMP-0.6.1.zip](paradisemp/ParadiseMP-0.6.1.zip) | **Newest version, TEST**, with Paradise 2.1.0 in it |
+| [ParadiseMP-0.6.1-source.zip](paradisemp/ParadiseMP-0.6.1-source.zip) | Its source code |
+| [ParadiseMP-0.6.0.zip](paradisemp/ParadiseMP-0.6.0.zip) | Older version, with Paradise 2.0.0 |
 | [ParadiseMP-0.6.0-source.zip](paradisemp/ParadiseMP-0.6.0-source.zip) | Its source code |
 | [ParadiseMP-0.5.3.zip](paradisemp/ParadiseMP-0.5.3.zip) | Older version, with Paradise 1.26.0 |
 | [ParadiseMP-0.5.3-source.zip](paradisemp/ParadiseMP-0.5.3-source.zip) | Its source code |

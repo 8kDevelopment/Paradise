@@ -1,17 +1,20 @@
 Paradise is free software under the GNU General Public License v3 (see LICENSE).
 
-Credit for the engine goes to recompdev, who makes Tequila (github.com/recompdev/tequila, GPL-3.0-or-later). Paradise only starts it. Tequila is a project of its own with its own
-authors, named in its ATTRIBUTION.md. Paradise-Full.zip has the official release inside, unchanged, with its license. Its source
-is on the same page as tequila-1.0.0-source.zip. With Paradise.zip, Paradise gets the official release when the player asks, and
+Credit for the engine goes to recompdev, who makes Tequila (github.com/recompdev/tequila, GPL-3.0-or-later). Paradise only
+starts it. Tequila is a project of its own with its own authors, named in its ATTRIBUTION.md. Paradise-Full.zip has the official release inside, unchanged, with its license. Its source
+is on the same page as tequila-1.1.0-source.zip. With Paradise.zip, Paradise gets the official release when the player asks, and
 checks it against its SHA-256.
 
-From the source of Tequila 1.0.0, changed for Paradise:
+From the source of Tequila 1.0.0 and 1.1.0, changed for Paradise:
 - schema.json: the list of settings with their names and explanations
 - known.json: the SHA-256 of the files of the official release
 - runtimes.json: where the makers publish their files, and their SHA-256
 - options.go, run.go, opti.go, ini.go, presets.go: how Tequila is started, the rules for its settings file, the PS5 Pro
   and PS5 Pro RT presets, the layout for OptiScaler, and the explanations of errors, written again in Go
-- lang.json: the translations of the settings
+- mods.go, modtx.go: the rules of its Mod Manager v2 for packages, shared libraries and patches, written again in Go
+- bench.go and scenes: Benchmark V2 with its ten scenes. The scene files are Tequila's own, unchanged
+- keys.go: the names and rules of its hotkeys
+- lang.json: the translations of the settings and scenes
 
 The list of story saves was learned from Americas Launcher (github.com/isaac-btw/AmericasLauncher). The saves are downloaded
 from there when the player asks. The SixM test files follow SixM's public documentation (getsixm.com/docs).
@@ -21,4 +24,5 @@ Microsoft, SDL by the SDL project. Paradise downloads them from their makers whe
 
 Build:     GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o Paradise.exe .
 Icon:      python3 tools/icon.py
+New Tequila: python3 tools/tequila.py <folder of its source> <tequila-win64.zip>
 Languages: python3 tools/words.py <launcher/src/locales of Tequila's source>

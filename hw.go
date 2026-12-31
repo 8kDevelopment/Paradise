@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"path/filepath"
 	"regexp"
@@ -10,21 +11,53 @@ import (
 
 // Hardware is what decides which settings this PC can use.
 type Hardware struct {
-	CPU     string  `json:"cpu"`
-	Cores   int     `json:"cores"`
-	RAM     float64 `json:"ram"`
-	Commit  float64 `json:"commit"`
-	GPU     string  `json:"gpu"`
-	Vendor  string  `json:"vendor"` // "nvidia", "amd", "intel" or ""
-	VRAM    float64 `json:"vram"`
-	Driver  string  `json:"driver"`
-	RT      int     `json:"rt"`  // the DXR tier times ten, 0 none, -1 unknown
-	HDR     int     `json:"hdr"` // 1 on in Windows, 0 off, -1 unknown
-	Bar     int     `json:"bar"` // 1 Resizable BAR works, 0 not, -1 unknown
-	HDRNits int     `json:"hdrNits"`
-	Windows string  `json:"windows"`
-	Probed  bool    `json:"probed"`
+	CPU     string   `json:"cpu"`
+	Cores   int      `json:"cores"`
+	RAM     float64  `json:"ram"`
+	Commit  float64  `json:"commit"`
+	GPU     string   `json:"gpu"`
+	Vendor  string   `json:"vendor"` // "nvidia", "amd", "intel" or ""
+	VRAM    float64  `json:"vram"`
+	Driver  string   `json:"driver"`
+	RT      int      `json:"rt"`  // the DXR tier times ten, 0 none, -1 unknown
+	HDR     int      `json:"hdr"` // 1 on in Windows, 0 off, -1 unknown
+	Bar     int      `json:"bar"` // 1 Resizable BAR works, 0 not, -1 unknown
+	HDRNits int      `json:"hdrNits"`
+	Windows string   `json:"windows"`
+	Probed  bool     `json:"probed"`
+	AVX2    bool     `json:"avx2"`
+	AVX512  bool     `json:"avx512"`
+	Phys    int      `json:"physical"` // cores without the second threads, 0 unknown
+	Screens []Screen `json:"screens"`
 }
+
+// Screen is a monitor, numbered as Tequila numbers them: the main one first, then from left to right.
+type Screen struct {
+	N    int  `json:"n"`
+	W    int  `json:"w"`
+	H    int  `json:"h"`
+	Main bool `json:"main"`
+}
+
+// tier is the memory class Tequila has rules of its own for: 4, 6, 8 or 10 GB and more.
+func (h Hardware) tier() int {
+	switch {
+	case h.VRAM <= 0:
+		return 0
+	case h.VRAM < 5:
+		return 4
+	case h.VRAM < 7:
+		return 6
+	case h.VRAM < 10:
+		return 8
+	}
+	return 10
+}
+
+var x3dRE = regexp.MustCompile(`(?i)\b(5500|5600|5700|5800|7500|7600|7800|7900|7950|9800|9850|9900|9950)X3D\b|\b(7945|9955)HX3D\b`)
+
+// smtOff is true for an X3D processor that shows one thread for each core, although it has two.
+func (h Hardware) smtOff() bool { return x3dRE.MatchString(h.CPU) && h.Phys > 1 && h.Phys == h.Cores }
 
 // probe is what the short helper process prints. It asks Direct3D, so its memory is gone when it ends.
 type probe struct {
@@ -88,7 +121,7 @@ func have(dir string) map[string]bool {
 		"fsr": is("fsr", "amd_fidelityfx_upscaler_dx12.dll") && is("fsr", "amd_fidelityfx_loader_dx12.dll"), "fsr-fg": is("fsr", "amd_fidelityfx_framegeneration_dx12.dll"),
 		"xess": is("xess", "libxess.dll"), "xess-fg": is("xess", "libxess_fg.dll") && is("xess", "libxell.dll"),
 		"streamline": is("streamline", "sl.interposer.dll") && is("streamline", "nvngx_dlssg.dll"), "mfg": is("mfg", "MFGUnlocker.dll"), "int8": is("dlss-int8", "dlssg_sm86.dll"),
-		"nr": is("dlss", "nvngx_dlssnr.dll") || is("dlss-nr-compat", "nvngx_dlssnr.dll"), "warp": is("dlss", "nvngx_latewarp.dll"), "optiscaler": optiSources(dir),
+		"dtx": is("dlssg-to-xefg", optiPlugin), "nr": is("dlss", "nvngx_dlssnr.dll") || is("dlss-nr-compat", "nvngx_dlssnr.dll"), "warp": is("dlss", "nvngx_latewarp.dll"), "optiscaler": optiSources(dir, "nvidia"), "opti-stream": optiStream(dir) != "", "old": dir != "" && olderThan(inspect(dir), "1.1.0"),
 	}
 }
 
@@ -108,6 +141,9 @@ func (l Locks) add(key, value, why string) {
 func (l Locks) why(key, value string) string {
 	if value == "off" || value == usual {
 		return ""
+	}
+	if ownScale(value) && l[key]["0."] != "" {
+		return l[key]["0."]
 	}
 	if w := l[key][value]; w != "" {
 		return w
@@ -135,7 +171,11 @@ func locks(h Hardware, files map[string]bool, opt Options) Locks {
 	if h.Vendor != "" && h.Vendor != "nvidia" {
 		l.add("reflex", "*", "Needs an NVIDIA card.")
 		l.add("frame_warp", "*", "Needs an NVIDIA card.")
-		l.add("+optiscaler", "*", "Needs an NVIDIA card.")
+		if !files["optiscaler"] {
+			l.add("+optiscaler", "*", "OptiScaler and dlssg-to-xefg are not in Tequila's folder.")
+		} else if !files["opti-stream"] {
+			l.add("+optiscaler", "*", "On this card it also needs all files of NVIDIA Streamline. Install them in Engine, Runtime files.")
+		}
 	}
 	if rtx > 0 {
 		if !files["dlss"] {
@@ -189,6 +229,29 @@ func locks(h Hardware, files map[string]bool, opt Options) Locks {
 		for _, k := range []string{"+amd_foliage", "+rdna2_shadows", "+water_sparkles", "+fsr_motion", "fsr4_int8"} {
 			l.add(k, "*", "Only for AMD Radeon.")
 		}
+	}
+	if opt.get("optiscaler") != "off" { // both would make the frames, and the game stops
+		l.add("+dlss_int8", "*", "Not together with OptiScaler frame generation.")
+		l.add("+mfg_unlocker", "*", "Not together with OptiScaler frame generation.")
+	} else if opt.get("dlss_int8") != "off" {
+		l.add("+optiscaler", "*", "Not together with DLSS INT8.")
+	}
+	if opt.get("ds_speaker") != "all" {
+		l.add("+ds_phone_calls", "*", "Needs DualSense speaker on All.")
+	}
+	if !native {
+		l.add("depth_of_field", "cutscenes", "Only in Native mode.")
+	}
+	if files["old"] {
+		why := "Needs Tequila 1.1.0 or newer. Update it in Engine."
+		for _, o := range options {
+			if o.Since != "" {
+				l.add("+"+o.Key, "!", why)
+			}
+		}
+		l.add("third_person_fov", "!", why)
+		l.add("depth_of_field", "cutscenes", why)
+		l.add("upscaler_mode", "0.", why)
 	}
 	if h.RT == 0 {
 		why := "Your card has no hardware ray tracing."
@@ -307,7 +370,7 @@ func features(h Hardware, files map[string]bool, e Engine, g Game, native string
 	file("FSR frame generation 2x", true, "fsr-fg", "")
 	file("XeSS", true, "xess", "")
 	file("XeSS frame generation up to "+string(rune('0'+multi(h, files, opt, "xess")))+"x", true, "xess-fg", "")
-	file("OptiScaler", h.Vendor == "nvidia", "optiscaler", "Needs an NVIDIA card")
+	file("OptiScaler with XeSS frames up to 6x", true, "optiscaler", "")
 	if last := &out[len(out)-1]; last.OK == 2 {
 		last.Why = "Not in Tequila's folder"
 	}
@@ -332,6 +395,10 @@ func features(h Hardware, files map[string]bool, e Engine, g Game, native string
 		add("Native mode", 0, "Your game is another version. Native needs 1.0.2.1")
 	default:
 		add("Native mode", -1, "Press Test connection to check your game version")
+	}
+	add("AVX-512", map[bool]int{true: 1, false: -1}[h.AVX512], map[bool]string{true: "Ready", false: "AVX2"}[h.AVX512])
+	if t := h.tier(); t > 0 {
+		add("Video memory class", 1, fmt.Sprintf("%d GB", t)+map[bool]string{true: "+"}[t == 10])
 	}
 	add("Classic mode", yes(e.OK && e.Classic), map[bool]string{true: "Ready", false: "Files of Tequila are missing"}[e.OK && e.Classic])
 	return

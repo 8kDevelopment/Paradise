@@ -28,6 +28,8 @@ type Status struct {
 	Hint    string    `json:"hint"`
 	Since   time.Time `json:"since"`
 	Making  *Making   `json:"making"`
+	Bench   bool      `json:"bench"`
+	Left    int       `json:"left"` // Classic shaders that are still to be built for the card
 }
 
 // Findings are what the lines of a run say about how it ended.
@@ -36,12 +38,20 @@ type Findings struct {
 	Fault                         []string
 	Reason                        uint32
 	Lost                          bool
+	Counted                       bool // Classic said how many shaders are still to be built
+	Left                          int
 }
+
+var leftRE = regexp.MustCompile(`without a host pipeline \((\d+) being made\)`)
 
 var removalRE = regexp.MustCompile(`(?i)dxgi_removal_reason=0x([0-9a-f]{8})`)
 
 func (f *Findings) read(line string) {
 	low := strings.ToLower(line)
+	if m := leftRE.FindStringSubmatch(line); m != nil {
+		f.Left, _ = strconv.Atoi(m[1])
+		f.Counted = true
+	}
 	if m := removalRE.FindStringSubmatch(line); m != nil && f.Reason == 0 {
 		if n, _ := strconv.ParseUint(m[1], 16, 32); n >= 0x80000000 {
 			f.Reason = uint32(n)
@@ -140,6 +150,7 @@ type Result struct {
 	Found     Findings
 	Cancelled bool
 	Made      bool // render.pack was made in this run
+	Native    bool // the Native game ran
 }
 
 type run struct {
@@ -164,7 +175,7 @@ func (r *Runner) start(x run) (Result, error) {
 	}
 	cmd.Stdout, cmd.Stderr = w, w
 	pack := filepath.Join(filepath.Dir(x.native), "render.pack")
-	hadPack := x.native == "" || isFile(pack)
+	hadPack := stampOf(pack)
 	r.mu.Lock()
 	r.cancelled, r.game = false, nil
 	if err := cmd.Start(); err != nil {
@@ -183,9 +194,12 @@ func (r *Runner) start(x run) (Result, error) {
 		s = strings.TrimRight(paintRE.ReplaceAllString(strings.ToValidUTF8(s, "?"), ""), "\r\n")
 		mu.Lock()
 		res.Found.read(s)
-		no := res.Found.NotNative
+		no, left := res.Found.NotNative, res.Found.Left
 		mu.Unlock()
 		r.Line(s)
+		if leftRE.MatchString(s) {
+			r.State(func(st *Status) { st.Left = left })
+		}
 		if no != "" && x.native != "" && !fell {
 			fell = true
 			r.State(func(st *Status) { st.Phase, st.Message = "running", "The game is running in Classic" })
@@ -242,6 +256,7 @@ func (r *Runner) start(x run) (Result, error) {
 			r.mu.Unlock()
 			if g == nil {
 				if g = findGame(x.native); g != nil {
+					res.Native = true
 					quiet = 0
 					r.mu.Lock()
 					r.game = g
@@ -288,7 +303,7 @@ func (r *Runner) start(x run) (Result, error) {
 	r.mu.Unlock()
 	mu.Lock()
 	defer mu.Unlock()
-	res.Code, res.Took, res.Made = last, time.Since(t0), !hadPack && isFile(pack)
+	res.Code, res.Took, res.Made = last, time.Since(t0), x.native != "" && isFile(pack) && stampOf(pack) != hadPack
 	return res, nil
 }
 
@@ -413,14 +428,14 @@ func explain(kind string, r Result, crashes string) (string, string) {
 	case f.Err != "" && r.Code == 1:
 		return name + " stopped: " + f.Err, tryLog
 	}
-	again := "Press Play again. Finished shaders are kept, so it goes on where it stopped."
+	hang := "Press Play again. Finished shaders are kept. If it comes back, turn frame generation and the Steam overlay off, and send the crash report."
 	switch r.Code {
 	case 0xC0000005:
 		switch {
 		case kind == "shaders":
 			return "Shader preparation crashed.", "Start it again. Finished shaders are kept, so it goes on where it stopped."
 		case has("+0x2215c35", "+0x23cf683"):
-			return "A shader took more than 30 seconds, so the game stopped.", again
+			return "The game did not answer for 30 seconds, so it ended itself.", hang
 		case has("amdxc64.dll"):
 			return "The AMD driver crashed while it made a shader.", "Update the Radeon driver and try the Series S profile."
 		case has("nvgpucomp64.dll"):
@@ -438,13 +453,13 @@ func explain(kind string, r Result, crashes string) (string, string) {
 		case has("+0x2237178", "+0x2237320"):
 			return "The game file appdata0.rpf is missing or damaged.", gameExe + " has to be in the same folder as your .rpf files."
 		case has("+0x2219650"):
-			return "The Series S profile cannot use the upscaler mode Native.", "Choose Quality or Performance in Graphics."
+			return "The game could not get a block of memory it needed.", "Choose a lower texture quality or resolution. " + pageFile
 		case has("+0x1ce6e13", "+0x29defb1"):
 			return "A game file (.rpf) is damaged or not complete.", "Copy your game files again."
 		case has("+0x56abfa5"):
 			return "No video memory was left for ray tracing.", "Close other programs, or lower Texture quality or the resolution."
 		case has("+0x2215c35", "+0x23cf683"):
-			return "A shader took more than 30 seconds, so the game stopped.", again
+			return "The game did not answer for 30 seconds, so it ended itself.", hang
 		}
 		return "The game stopped itself (0x80000003).", "Your game files may be damaged. " + tryLog
 	case 0xC0000409:
@@ -484,7 +499,8 @@ var madeFiles = []string{"render.pack", "render.pack.from", "render.pack.missing
 
 // NativeState is what is known about the made files.
 type NativeState struct {
-	Made   bool   `json:"made"`
+	Made   bool   `json:"made"`  // and it fits this Tequila
+	Stale  bool   `json:"stale"` // it is from another version of Tequila and is made again once
 	Size   int64  `json:"size"`
 	Free   int64  `json:"free"`
 	Needed int64  `json:"needed"`
@@ -492,13 +508,21 @@ type NativeState struct {
 	When   string `json:"when"`
 }
 
-func nativeState(dir, cache string) (s NativeState) {
+// nativeState looks at them. pack is the build the last good start was made with, "" when that is not known.
+func nativeState(dir, cache, pack string) (s NativeState) {
 	n := filepath.Join(dir, "native")
 	for _, f := range madeFiles {
 		if st, err := os.Stat(filepath.Join(n, f)); err == nil {
 			s.Size += st.Size()
 			if f == "render.pack" {
-				s.Made, s.When = true, ago(st.ModTime())
+				s.When = ago(st.ModTime())
+				if pack != "" {
+					s.Made = pack == inspect(dir).Build
+				} else {
+					dll, err := os.Stat(filepath.Join(n, "tequila_native.dll"))
+					s.Made = err != nil || !st.ModTime().Before(dll.ModTime())
+				}
+				s.Stale = !s.Made
 			}
 		}
 	}
@@ -506,7 +530,7 @@ func nativeState(dir, cache string) (s NativeState) {
 	s.Size += pipes
 	const g = int64(1) << 30
 	s.Needed = 4*g + g/2
-	if !s.Made {
+	if !s.Made && !s.Stale {
 		s.Needed = 7 * g
 	}
 	cacheNeed := int64(0)

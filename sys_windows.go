@@ -5,8 +5,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -198,6 +202,11 @@ func detect() Hardware {
 	if r, _, _ := pMem.Call(uintptr(unsafe.Pointer(&m))); r != 0 {
 		h.RAM, h.Commit = math.Ceil(float64(m.v[0])/(1<<30)), math.Round(float64(m.v[2])/(1<<30))
 	}
+	can := k32.NewProc("IsProcessorFeaturePresent")
+	r2, _, _ := can.Call(40)
+	r5, _, _ := can.Call(41)
+	h.AVX2, h.AVX512 = r2 != 0, r5 != 0
+	h.Phys, h.Screens = physicalCores(), screens()
 	for i := 0; i < 32; i++ {
 		p := `SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\` + strings.Repeat("0", 4-len(strconv.Itoa(i))) + strconv.Itoa(i)
 		name := regString(p, "DriverDesc")
@@ -213,6 +222,100 @@ func detect() Hardware {
 		}
 	}
 	return h
+}
+
+// physicalCores counts the cores, without the second thread of each.
+func physicalCores() (n int) {
+	f := k32.NewProc("GetLogicalProcessorInformationEx")
+	var size uint32
+	f.Call(0, 0, uintptr(unsafe.Pointer(&size)))
+	if size == 0 || size > 1<<20 {
+		return 0
+	}
+	b := make([]byte, size)
+	if r, _, _ := f.Call(0, uintptr(unsafe.Pointer(&b[0])), uintptr(unsafe.Pointer(&size))); r == 0 {
+		return 0
+	}
+	for at := 0; at+8 <= int(size); n++ {
+		step := int(*(*uint32)(unsafe.Pointer(&b[at+4])))
+		if step < 8 {
+			break
+		}
+		at += step
+	}
+	return
+}
+
+type monitorInfo struct {
+	size       uint32
+	area, work [4]int32
+	flags      uint32
+}
+
+var (
+	monMu   sync.Mutex
+	monList []monitorInfo
+	monEach = syscall.NewCallback(func(m, dc, rc, _ uintptr) uintptr {
+		i := monitorInfo{}
+		i.size = uint32(unsafe.Sizeof(i))
+		if r, _, _ := u32.NewProc("GetMonitorInfoW").Call(m, uintptr(unsafe.Pointer(&i))); r != 0 {
+			monList = append(monList, i)
+		}
+		return 1
+	})
+)
+
+// screens lists the monitors in real pixels, in the order Tequila counts them.
+func screens() (out []Screen) {
+	monMu.Lock()
+	defer monMu.Unlock()
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	aware := u32.NewProc("SetThreadDpiAwarenessContext")
+	var was uintptr
+	if aware.Find() == nil {
+		was, _, _ = aware.Call(^uintptr(3)) // -4: each monitor by itself
+	}
+	monList = nil
+	u32.NewProc("EnumDisplayMonitors").Call(0, 0, monEach, 0)
+	if was != 0 {
+		aware.Call(was)
+	}
+	l := monList
+	sort.SliceStable(l, func(i, j int) bool {
+		if a, b := l[i].flags&1, l[j].flags&1; a != b {
+			return a > b
+		}
+		if l[i].area[0] != l[j].area[0] {
+			return l[i].area[0] < l[j].area[0]
+		}
+		return l[i].area[1] < l[j].area[1]
+	})
+	for i, m := range l {
+		if w, h := int(m.area[2]-m.area[0]), int(m.area[3]-m.area[1]); w > 0 && h > 0 {
+			out = append(out, Screen{i + 1, w, h, m.flags&1 != 0})
+		}
+	}
+	return
+}
+
+// runningOf tells which of these programs run now.
+func runningOf(names ...string) (out []string) {
+	s, _, _ := pSnap.Call(2, 0)
+	if s == ^uintptr(0) {
+		return nil
+	}
+	defer syscall.CloseHandle(syscall.Handle(s))
+	e := procEntry{}
+	e.size = uint32(unsafe.Sizeof(e))
+	for r, _, _ := pFirst.Call(s, uintptr(unsafe.Pointer(&e))); r != 0; r, _, _ = pNext.Call(s, uintptr(unsafe.Pointer(&e))) {
+		for _, n := range names {
+			if strings.EqualFold(syscall.UTF16ToString(e.name[:]), n) && !slices.Contains(out, n) {
+				out = append(out, n)
+			}
+		}
+	}
+	return
 }
 
 // driverOf finds the driver version of the card Direct3D named.

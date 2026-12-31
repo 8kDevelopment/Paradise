@@ -2,6 +2,11 @@
 
 The server launcher. Its source is in [paradisemp](paradisemp). How to install it is in [INSTALL.md](INSTALL.md).
 
+## 0.6.1 TEST
+### What changed
+- Comes with Paradise 2.1.0 and works with Tequila 1.1.0
+- New install guide, step by step
+
 ## 0.6.0 TEST
 ### What changed
 - Works with Paradise 2 and Tequila

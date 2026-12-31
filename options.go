@@ -20,11 +20,12 @@ type Option struct {
 	Page    string   `json:"page"`
 	Group   string   `json:"group"`
 	Default string   `json:"def"`
-	Choices []string `json:"choices"` // empty: a number between Min and Max, or "auto"
+	Choices []string `json:"choices"` // empty: a number between Min and Max, or "auto". With both, a number is taken too
 	Min     int      `json:"min"`
 	Max     int      `json:"max"`
 	Unit    string   `json:"unit"`
 	Engine  string   `json:"engine"` // only this version reads it
+	Since   string   `json:"since"`  // the first Tequila that knows it
 }
 
 var onOff = []string{"on", "off"}
@@ -41,32 +42,40 @@ var options = []Option{
 	{Key: "overlay", Label: "Performance overlay", Page: "play", Group: "Start", Default: "off", Choices: onOff, About: "Shows FPS and frame times in the game."},
 	{Key: "mods", Label: "Load mods", Page: "play", Group: "Start", Default: "on", Choices: onOff, About: "Off starts the game without any mod. Your mods stay installed."},
 
-	{Key: "frame_cap", Label: "Total FPS cap", Page: "graphics", Group: "Display", Default: "off", Choices: []string{"off", "auto", "30", "60", "90", "120", "144", "165", "180", "240"},
-		About: "Counts generated frames too. Auto stays just under your screen's refresh rate."},
+	{Key: "frame_cap", Label: "Total FPS cap", Page: "graphics", Group: "Display", Default: "off", Choices: []string{"off", "auto", "30", "60", "90", "120", "144", "165", "180", "240"}, Min: 10, Max: 1000,
+		About: "Counts generated frames too. Auto stays just under your screen's refresh rate. You can also choose any number from 10 to 1000."},
 	{Key: "vsync", Label: "V-Sync", Page: "graphics", Group: "Display", Default: "off", Choices: onOff, About: "No tearing, but more input delay."},
 	{Key: "tearing", Label: "Allow tearing", Page: "graphics", Group: "Display", Default: "on", Choices: onOff, About: "Shows each frame at once. Needed for G-Sync and FreeSync without V-Sync."},
-	{Key: "resolution", Label: "Output resolution", Page: "graphics", Group: "Display", Default: "default", About: "Default is the resolution of your screen. You can also type your own, such as 3440x1440."},
+	{Key: "resolution", Label: "Output resolution", Page: "graphics", Group: "Display", Default: "default", About: "Auto takes the largest size of the game that your screen can show. You can also type your own, such as 3440x1440."},
 	{Key: "display", Label: "Monitor", Page: "graphics", Group: "Display", Default: "default", Choices: append([]string{"default"}, numbers(1, 16)...), About: "The monitor the game opens on."},
 	{Key: "ultrawide", Label: "Ultrawide fix", Page: "graphics", Group: "Display", Default: "off", Choices: onOff, About: "Widens the view on 21:9, 32:10 and 32:9 screens instead of cutting it."},
 
 	{Key: "dlss_preset", Label: "DLSS model preset", Page: "graphics", Group: "Upscaling", Default: "default", Choices: []string{"default", "O", "N", "M", "L", "K", "J", "E", "D", "C", "B", "A"}, About: "Which DLSS model makes the picture. Default lets Tequila choose."},
-	{Key: "rr_preset", Label: "Ray Reconstruction model", Page: "graphics", Group: "Ray tracing", Default: "default", Choices: []string{"default", "D", "E", "F"}, About: "Which Ray Reconstruction model is used."},
+	{Key: "rr_preset", Label: "Ray Reconstruction model", Page: "graphics", Group: "Ray tracing", Default: "default", Choices: []string{"default", "D", "E", "F"}, About: "Which Ray Reconstruction model is used. Default is model D, with the least ghosting behind cars."},
 	{Key: "dlss_int8", Label: "DLSS INT8 for RTX 20 and 30", Page: "graphics", Group: "Upscaling", Default: "off", Choices: []string{"off", "auto-precision", "auto-performance", "m-int8", "m-perf", "l-int8", "l-perf"}, Engine: "classic",
 		About: "A lighter DLSS model for older RTX cards. Works only when you have put the DLSS INT8 package in Tequila's dlss-int8 folder yourself."},
 	{Key: "mfg_unlocker", Label: "Use MFG Unlocker", Page: "graphics", Group: "Frame generation", Default: "off", Choices: onOff,
 		About: "For 3x and 4x on RTX 20, 30 and 40. Works only when you have put MFGUnlocker.dll in Tequila's mfg folder yourself."},
 	{Key: "optiscaler", Label: "OptiScaler frame generation", Page: "graphics", Group: "Frame generation", Default: "off", Choices: []string{"off", "2x", "3x", "4x", "5x", "6x"},
-		About: "XeSS frames through OptiScaler and dlssg-to-xefg, for RTX 20 and 30. Works only when both are in Tequila's folder."},
+		About: "Experimental. XeSS frames through OptiScaler and dlssg-to-xefg (build 37), on NVIDIA, AMD and Intel. Works only when both are in Tequila's folder. Turns DLSS INT8 and MFG Unlocker off while it is on."},
+	{Key: "fg_fill_gaps", Label: "Fill gaps at camera cuts", Page: "graphics", Group: "Frame generation", Default: "off", Choices: onOff, Engine: "native", Since: "1.1.0",
+		About: "Experimental, for DLSS frame generation. Shows the last picture once more when a frame comes late. Turn it off if the game hitches regularly."},
 	{Key: "fg_camera", Label: "Frame generation camera", Page: "graphics", Group: "Frame generation", Default: "real", Choices: []string{"real", "projection"}, About: "Projection can help when generated frames wobble."},
 
 	{Key: "mip_bias", Label: "Texture sharpness mode", Page: "graphics", Group: "Textures", Default: "stable", Choices: []string{"stable", "auto-soft", "auto", "off"}, Engine: "classic", About: "How fine textures are chosen while upscaling. Stable flickers least."},
 	{Key: "sharp_shadows", Label: "Sharp shadows", Page: "graphics", Group: "Shadows", Default: "off", Choices: onOff, About: "Sharper sun shadows, and sharper lamp shadows at night."},
+	{Key: "rr_water", Label: "Water in Ray Reconstruction", Page: "graphics", Group: "Ray tracing", Default: "off", Choices: onOff, Since: "1.1.0",
+		About: "Can calm water that flickers at night. Only with Ray Reconstruction. Not tested in Classic."},
+	{Key: "fine_hair", Label: "Finer hair", Page: "graphics", Group: "Textures", Default: "on", Choices: onOff, Engine: "native", Since: "1.1.0",
+		About: "Thinner hair with less blur close up, with DLSS or DLAA. A change makes two shaders again at the next start."},
+	{Key: "console_detail", Label: "Console-level detail", Page: "graphics", Group: "Textures", Default: "off", Choices: onOff, Engine: "native", Since: "1.1.0",
+		About: "On draws and loads only as far and as fine as a console. That is lighter for your PC."},
 	{Key: "steady_light", Label: "Steady indirect light", Page: "graphics", Group: "Ray tracing", Default: "off", Choices: onOff, Engine: "native", About: "Less flicker in light from other surfaces."},
 	{Key: "rt_far_objects", Label: "Far objects in reflections", Page: "graphics", Group: "Ray tracing", Default: "off", Choices: onOff, Engine: "native", About: "Cars and people show in ray-traced reflections from farther away."},
 	{Key: "fog_filter", Label: "Fog and smoke filter", Page: "graphics", Group: "Effects", Default: "default", Choices: []string{"default", "on", "off"}, Engine: "native", About: "Smooths fog and smoke. Default follows the menu in the game."},
 	{Key: "weather_fix", Label: "Weather fix", Page: "graphics", Group: "Effects", Default: "on", Choices: onOff, About: "Correct rain and changing weather."},
 	{Key: "rain_barriers", Label: "Rain barriers", Page: "graphics", Group: "Effects", Default: "auto", Choices: []string{"auto", "off"}, Engine: "classic", About: "Leave on Auto, unless rain costs you many FPS."},
-	{Key: "amd_foliage", Label: "RX 6000 foliage fix", Page: "graphics", Group: "Foliage", Default: "off", Choices: onOff, Engine: "classic", About: "Removes outlines around leaves on Radeon RX 6000."},
+	{Key: "amd_foliage", Label: "Radeon foliage fix", Page: "graphics", Group: "Foliage", Default: "off", Choices: onOff, About: "Fewer dark, jagged outlines around trees. Made for RX 6000, experimental on RX 7000 and 9000. A change can make shaders again. Turn it off if the driver crashes."},
 	{Key: "rdna2_shadows", Label: "Radeon shadow fix", Page: "graphics", Group: "Shadows", Default: "on", Choices: onOff, Engine: "native", About: "Correct ray-traced shadows on Radeon RX 6000 to 9000."},
 	{Key: "water_sparkles", Label: "Radeon water fix", Page: "graphics", Group: "Effects", Default: "off", Choices: onOff, Engine: "native", About: "Removes sparkles on water on Radeon. Turns async compute off, which can cost FPS."},
 	{Key: "fsr_motion", Label: "Better FSR motion", Page: "graphics", Group: "Frame generation", Default: "off", Choices: onOff, Engine: "native", About: "Experimental. Cleaner FSR frame generation on Radeon."},
@@ -76,6 +85,10 @@ var options = []Option{
 	{Key: "kept_mips", Label: "Texture cache in video memory", Page: "engine", Group: "Memory", Default: "auto", Min: 0, Max: 8192, Unit: "MB", Engine: "classic", About: "Auto on 8 to 12 GB cards. Up to 2048 MB on 16 GB and more."},
 	{Key: "texture_policy", Label: "Texture loading", Page: "engine", Group: "Memory", Default: "auto", Choices: []string{"auto", "vram", "full"}, Engine: "classic", About: "VRAM keeps textures within the memory of your card. Full always loads all of them."},
 	{Key: "dstorage_cache", Label: "Texture cache on the drive", Page: "engine", Group: "Memory", Default: "auto", Min: 0, Max: 512, Unit: "GB", About: "Unpacked textures are kept for faster loading. 0 keeps none."},
+	{Key: "memory_governor", Label: "Aggressive memory governor", Page: "engine", Group: "Memory", Default: "off", Choices: onOff, Engine: "native", Since: "1.1.0",
+		About: "Frees unused textures early. Try it when the game stutters because video memory runs short, most likely with 6 or 8 GB."},
+	{Key: "smooth_turns", Label: "Extra smoothing when turning", Page: "engine", Group: "Memory", Default: "off", Choices: onOff, Engine: "native", Since: "1.1.0",
+		About: "Spreads texture work over more frames when the camera turns fast. Textures may get sharp a little later."},
 	{Key: "workers", Label: "Drawing threads", Page: "engine", Group: "Scheduling", Default: "auto", Choices: []string{"auto", "5", "6", "7", "8"}, About: "How many processor threads prepare the picture. More than 5 turns the game's async compute off."},
 	{Key: "async_compute", Label: "Async compute", Page: "engine", Group: "Scheduling", Default: "on", Choices: onOff, About: "Lets the graphics card overlap work."},
 	{Key: "quad_prewarm", Label: "Prepare shaders ahead", Page: "engine", Group: "Shaders", Default: "auto", Choices: []string{"auto", "on", "off"}, Engine: "classic", About: "Less stutter, but needs much memory. Auto turns it on from 40 GB of RAM."},
@@ -88,6 +101,7 @@ var options = []Option{
 	{Key: "ds_haptics", Label: "DualSense vibration", Page: "settings", Group: "Input", Default: "on", Choices: onOff, About: "Fine vibration, best over USB."},
 	{Key: "ds_gain", Label: "Vibration strength", Page: "settings", Group: "Input", Default: "auto", Min: -24, Max: 24, Unit: "dB", About: "0 is the usual strength."},
 	{Key: "ds_speaker", Label: "DualSense speaker", Page: "settings", Group: "Input", Default: "off", Choices: []string{"off", "police", "all"}, About: "Police plays only the police radio on the controller."},
+	{Key: "ds_phone_calls", Label: "Phone calls on the controller", Page: "settings", Group: "Input", Default: "off", Choices: onOff, Engine: "native", Since: "1.1.0", About: "Plays the voices of calls on the DualSense speaker. Needs DualSense speaker on All."},
 	{Key: "ds_feel", Label: "PS5 trigger feel", Page: "settings", Group: "Input", Default: "auto", Choices: []string{"auto", "on", "off"}, About: "Triggers as on the PS5."},
 	{Key: "ds_lightbar", Label: "DualSense light bar", Page: "settings", Group: "Input", Default: "dynamic", Choices: []string{"dynamic", "off", "blue", "red", "amber", "magenta", "white"}, About: "Dynamic follows the game, such as police lights."},
 	{Key: "xbox_triggers", Label: "Xbox trigger vibration", Page: "settings", Group: "Input", Default: "on", Choices: onOff, About: "The small motors in the triggers."},
@@ -131,7 +145,9 @@ func (o *Option) valid(v string) bool {
 				return true
 			}
 		}
-		return false
+		if o.Max == 0 {
+			return false
+		}
 	}
 	n, err := strconv.Atoi(v)
 	return err == nil && strconv.Itoa(n) == v && n >= o.Min && n <= o.Max
@@ -160,6 +176,8 @@ type Launch struct {
 	Prepared                     bool // the Classic shaders are made
 	Lost                         bool // the last game lost the graphics card
 	Bindings                     string
+	Old                          bool   // Tequila is older than 1.1.0
+	Chosen                       string // the resolution chosen in the game's own menu
 }
 
 func (l Launch) native() bool { return l.Opt.get("engine") == "native" }
@@ -236,7 +254,7 @@ func (l Launch) vars(shaders bool) map[string]string {
 		}
 		return "0"
 	}
-	native := l.native()
+	native, now := l.native(), !l.Old
 	v := map[string]string{
 		"LARP_LOG": "info", "NO_COLOR": "1", "LARP_GAME_DIR": filepath.Dir(l.Game), "LARP_CACHE_DIR": l.Cache, "LARP_DATA_DIR": l.Data,
 	}
@@ -249,6 +267,21 @@ func (l Launch) vars(shaders bool) map[string]string {
 		if !on("rdna2_shadows") {
 			v["LARP_RDNA2_BENT_CONES"], v["LARP_RDNA2_NIGHT_SHADOWS"] = "0", "0"
 		}
+		if now && !on("memory_governor") {
+			v["LARP_MEMORY_GOVERNOR"] = "watch" // not 0: it still has to find memory that Windows keeps off the card
+		}
+		if now && on("smooth_turns") {
+			v["LARP_PC_TURN_SMOOTH"] = "1" // never 0: that has no end to waiting
+		}
+		if now && !on("fine_hair") {
+			v["LARP_PC_RENDER_HAIR"] = "0"
+		}
+	}
+	if now && on("rr_water") {
+		v["LARP_RR_WATER"] = "1"
+	}
+	if on("amd_foliage") && (now || !native) {
+		v["LARP_KILLS_GO_ON"] = "all"
 	}
 	if shaders && native {
 		if on("water_sparkles") {
@@ -256,9 +289,6 @@ func (l Launch) vars(shaders bool) map[string]string {
 		}
 	} else {
 		v["LARP_SHADER_REPLACE"] = filepath.Join(l.Dir, "shader-replace")
-		if !native && on("amd_foliage") {
-			v["LARP_KILLS_GO_ON"] = "all"
-		}
 		if !shaders || o("prepare_mode") == "balanced" {
 			l.pictureVars(v)
 		}
@@ -292,6 +322,17 @@ func (l Launch) vars(shaders bool) map[string]string {
 		v["LARP_RT_FAR_OBJECTS"] = bit(on("rt_far_objects"))
 		if on("fsr_motion") {
 			v["LARP_FSR_FG_MOTION"] = "1"
+		}
+		if now && on("console_detail") {
+			for _, k := range consoleDetail {
+				v[k] = "0"
+			}
+		}
+		if now && on("fg_fill_gaps") {
+			v["LARP_PC_FG_FILL_GAPS"] = "1"
+		}
+		if now && on("ds_phone_calls") && o("ds_speaker") == "all" {
+			v["LARP_DS_PHONE_CALLS"] = "1"
 		}
 	}
 	if l.Bindings != "" {
@@ -385,6 +426,61 @@ func (l Launch) vars(shaders bool) map[string]string {
 	return v
 }
 
+// consoleDetail is what Native draws finer or farther than a console does.
+var consoleDetail = strings.Fields("LARP_MODEL_DETAIL LARP_PEOPLE_DETAIL LARP_TEXTURE_DISTANCE LARP_TEXTURES_AT_SPEED LARP_RT_TREE_DISTANCE LARP_TREE_CHANGE LARP_TREE_FADE LARP_TREE_FAR_FADE LARP_LOD_GRADIENT LARP_FADE_IN")
+
+// gameSizes are the sizes the game has itself, the largest first.
+var gameSizes = [][2]int{{3840, 2160}, {2560, 1440}, {1920, 1080}, {1664, 936}, {1280, 720}}
+
+// screen is the one the game starts on. Only Native can be told another than the main one.
+func (l Launch) screen() (w, h int) {
+	n, _ := strconv.Atoi(l.Opt.get("display"))
+	for _, s := range l.HW.Screens {
+		if s.Main && w == 0 || l.native() && s.N == n {
+			w, h = s.W, s.H
+		}
+	}
+	return
+}
+
+// autoSize is the largest size of the game that fits the screen, at most that of the console profile. It is
+// empty when nothing has to be said: the game starts at that size by itself, or the player chose one.
+func (l Launch) autoSize() string {
+	w, h := l.screen()
+	if l.Opt.get("resolution") != "default" || l.Opt.get("ultrawide") == "on" || l.Chosen != "" || w == 0 || h == 0 {
+		return ""
+	}
+	most := 1920
+	if l.console() == "series-x" {
+		most = 3840
+	}
+	for i, s := range gameSizes {
+		if s[0] <= most && (s[0] <= w && s[1] <= h || i == len(gameSizes)-1) {
+			if s[0] == most {
+				return ""
+			}
+			return fmt.Sprintf("%dx%d", s[0], s[1])
+		}
+	}
+	return ""
+}
+
+// outSize is the size the game starts at, for the page.
+func (l Launch) outSize() string {
+	if r := l.Opt.get("resolution"); r != "default" {
+		return r
+	}
+	if l.Opt.get("ultrawide") == "on" {
+		if w, h := l.screen(); w > 0 {
+			return fmt.Sprintf("%dx%d", w, h)
+		}
+	}
+	if l.console() == "series-x" {
+		return first(l.Chosen, l.autoSize(), "3840x2160")
+	}
+	return first(l.Chosen, l.autoSize(), "1920x1080")
+}
+
 // pictureVars name the makers' files and what changes the shaders.
 func (l Launch) pictureVars(v map[string]string) {
 	o := func(k string) string { return l.Opt.get(k) }
@@ -396,8 +492,12 @@ func (l Launch) pictureVars(v map[string]string) {
 		v["LARP_STREAMLINE_DIR"] = stream
 	}
 	x := l.fgx()
-	if m := o("optiscaler"); m != "off" && optiSources(l.Dir) {
-		v["LARP_OPTISCALER_XEFG"], v["LARP_OPTISCALER_XEFG_MULT"] = "1", m[:1]
+	opti := o("optiscaler") != "off" && optiSources(l.Dir, l.HW.Vendor)
+	if opti {
+		v["LARP_OPTISCALER_XEFG"], v["LARP_OPTISCALER_XEFG_MULT"] = "1", o("optiscaler")[:1]
+		if l.native() && !l.Old {
+			v["LARP_NATIVE_STREAMLINE"] = "0"
+		}
 	} else if x != "" {
 		v["LARP_XESS_FG"] = x
 	} else if p := filepath.Join(l.Dir, "mfg", "MFGUnlocker.dll"); o("mfg_unlocker") == "on" && isFile(p) && v["LARP_STREAMLINE_DIR"] != "" {
@@ -405,6 +505,11 @@ func (l Launch) pictureVars(v map[string]string) {
 	}
 	if r := o("resolution"); r != "default" {
 		v["LARP_RESOLUTION"] = r
+	} else if r = l.autoSize(); r != "" {
+		v["LARP_RESOLUTION"] = r
+	}
+	if s := l.Ini["upscaler_mode"]; !l.native() && ownScale(s) { // Classic reads only the named steps from the file
+		v["LARP_UPSCALER_SCALE"] = s
 	}
 	if p := o("dlss_preset"); p != "default" {
 		v["LARP_DLSS_PRESET"] = p
@@ -412,7 +517,7 @@ func (l Launch) pictureVars(v map[string]string) {
 	if p := o("rr_preset"); p != "default" {
 		v["LARP_DLSS_RR_PRESET"], v["LARP_RR_PRESET"] = p, p
 	}
-	if p, dir := o("dlss_int8"), filepath.Join(l.Dir, "dlss-int8"); p != "off" && !l.native() && isFile(filepath.Join(dir, "dlssg_sm86.dll")) {
+	if p, dir := o("dlss_int8"), filepath.Join(l.Dir, "dlss-int8"); p != "off" && !opti && !l.native() && isFile(filepath.Join(dir, "dlssg_sm86.dll")) {
 		v["LARP_DLSS_INT8"], v["LARP_DLSS_INT8_DIR"] = p, dir
 	}
 	v["LARP_RT"] = "hardware"
@@ -439,12 +544,13 @@ LARP_ASYNC_COMPUTE LARP_WEATHER_FIX LARP_STEADY_INDIRECT_LIGHT LARP_RT_FAR_OBJEC
 LARP_HAPTICS_GAIN_DB LARP_HAPTICS_LOG LARP_DS_SPEAKER LARP_DS_SPEAKER_GAIN_DB LARP_DS_POLICE_RADIO LARP_DS_PS5_FEEL LARP_DS_TRIGGER_STRENGTH LARP_DS_LIGHTBAR
 LARP_XBOX_LED LARP_IMPULSE_TRIGGERS LARP_MIP_BIAS LARP_KEPT_MIPS_MB LARP_TEXTURE_POLICY LARP_QUAD_PREWARM LARP_RAIN_BARRIERS LARP_KILLS_GO_ON
 LARP_FSR_FG_MOTION LARP_RDNA2_BENT_CONES LARP_RDNA2_NIGHT_SHADOWS LARP_DSTORAGE_CACHE_GB LARP_NO_MODS LARP_MODS_DIR LARP_LANGUAGE LARP_CONSOLE
-LARP_STREAM_BUDGET_MB LARP_CARD_BUDGET_MB LARP_SKIP_INTRO LARP_FAST_STARTUP LARP_LOG_FILE LARP_D3D12_DRED LARP_MOUSE_RAW_THREAD SIXM_LAUNCH_JOIN NO_COLOR`)
+LARP_STREAM_BUDGET_MB LARP_CARD_BUDGET_MB LARP_SKIP_INTRO LARP_FAST_STARTUP LARP_LOG_FILE LARP_RR_WATER LARP_PC_RENDER_HAIR LARP_MEMORY_GOVERNOR LARP_PC_TURN_SMOOTH LARP_PC_FG_FILL_GAPS LARP_DS_PHONE_CALLS LARP_NATIVE_STREAMLINE
+LARP_PROFILE LARP_SCENE LARP_SCENE_SHOTS LARP_SCENE_END LARP_BENCHMARK LARP_BENCHMARK_BACK LARP_D3D12_DRED LARP_MOUSE_RAW_THREAD SIXM_LAUNCH_JOIN NO_COLOR`)
 
 // environ puts the variables into the environment of Windows, without what an older start left there.
 func environ(base []string, set map[string]string) []string {
 	drop := map[string]bool{}
-	for _, k := range managed {
+	for _, k := range append(consoleDetail, managed...) {
 		drop[k] = true
 	}
 	for _, s := range schema.Settings {
@@ -519,6 +625,11 @@ LookUp = I
 LookDown = K
 LookLeft = J
 LookRight = L
+ToggleNeuralRendering = F3
+ToggleOnFoot = F5
+ToggleCursorLock = F6
+ToggleFirstPerson = F7
+CycleAutoCenter = F8
 `
 
 // ensureBindings returns the file with the keys: the player's own beside the game, else one beside the saves.

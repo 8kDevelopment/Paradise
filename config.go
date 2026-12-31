@@ -22,12 +22,15 @@ type Config struct {
 	Backup   bool     `json:"backup"`   // copy the saves at every start
 	Updates  bool     `json:"updates"`  // look for updates at the start
 	Tests    bool     `json:"tests"`    // also show test versions of Tequila
+	Dev      bool     `json:"dev"`      // also ask the test page of Tequila's makers. Off until the player wants it
 	Notify   bool     `json:"notify"`
 	Seen     string   `json:"seen"`      // the version whose news were shown
 	Hash     string   `json:"gameHash"`  // stamp|hash of the game, so it is read only once
 	Verified string   `json:"verified"`  // stamp|result of the last full check of Tequila
 	Profile  string   `json:"nvprofile"` // build whose NVIDIA profile is set
 	Prepared string   `json:"prepared"`  // build and driver the Classic shaders were made for
+	Left     int      `json:"left"`      // Classic shaders the last game left unbuilt for the card, -1 when it never ran since they were translated
+	Pack     string   `json:"pack"`      // build that Native's render.pack was made for
 	Lost     bool     `json:"lost"`      // the last game lost the graphics card
 	Last     *Played  `json:"last"`
 	History  []Event  `json:"history"` // installs, updates and rollbacks

@@ -153,7 +153,11 @@ func buildPreset(id string, h Hardware, files map[string]bool, opt Options) (p P
 			p.ID, p.Name, p.About = n[0], n[1], n[2]
 		}
 	}
-	p.Opt = Options{}
+	p.Opt = Options{"steady_light": "off"}
+	if v["steady_indirect_light"] == "on" { // the option of the same name decides this
+		p.Opt["steady_light"] = "on"
+	}
+	delete(v, "steady_indirect_light")
 	if id == "pathtracing" {
 		opt = with(opt, "engine", "native")
 		p.Opt["engine"] = "native"

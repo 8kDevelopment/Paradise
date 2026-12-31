@@ -185,6 +185,9 @@ type View struct {
 	NetError  string            `json:"netError"`
 	Folders   map[string]string `json:"folders"`
 	Dev       bool              `json:"dev"`
+	Left      int               `json:"left"`   // Classic shaders still to be built, -1 when that is not known yet
+	Bundle    string            `json:"bundle"` // a newer Tequila that came with this Paradise
+	Out       string            `json:"out"`    // the size the game starts at
 }
 
 type PresetLine struct {
@@ -222,9 +225,13 @@ func (a *App) view() View {
 	v := View{Version: appVersion, Config: c, Hardware: h, Engine: e, Game: g, Fit: a.nativeFit(), Ini: ini, Locks: l, Wanted: wantRuntimes(h), Checks: a.checks(), Runtimes: listRuntimes(c.Engine, false),
 		Undo: len(iniCopies(a.iniBackups())), Folders: map[string]string{"data": a.data(), "cache": a.cache(), "paradise": a.dir, "saves": a.saves()}}
 	v.Verified, v.Changed = a.verified()
+	if a.unbuilt() {
+		v.Left = a.conf().Left
+	}
+	v.Out, v.Bundle = a.launch().outSize(), a.bundled()
 	v.Features = features(h, files, e, g, v.Fit, c.Opt)
 	if e.OK {
-		v.Native, v.Cache = nativeState(c.Engine, a.cache()), a.cacheSize()
+		v.Native, v.Cache = nativeState(c.Engine, a.cache(), c.Pack), a.cacheSize()
 		v.Rollbacks = rollbacks(c.Engine)
 	}
 	for _, n := range presetNames {
@@ -251,8 +258,8 @@ func (a *App) view() View {
 		v.Checked = ago(a.online.at)
 	}
 	v.NetError = a.online.err
-	for _, r := range engineReleases(a.online.engine) {
-		if e.OK && !r.Test && newer(r.Version, first(e.Version, "0.0.0")) {
+	for _, r := range engineReleases(a.online.engine, a.online.dev) {
+		if v.Bundle == "" && e.OK && (!r.Test || r.Dev && a.cfg.Dev || a.cfg.Tests && !r.Dev) && newer(r.Version, first(e.Version, "0.0.0")) {
 			v.Update = &r
 			break
 		}
@@ -272,6 +279,10 @@ const appRepo = "8kDevelopment/Paradise"
 func (a *App) lookOnline() error {
 	e, err := releasesOf(repoName)
 	p, err2 := releasesOf(appRepo)
+	var dev []release
+	if a.conf().Dev {
+		dev, _ = releasesOf(devRepo) // when it does not answer, the finished versions still count
+	}
 	a.mu.Lock()
 	if err == nil {
 		a.online.engine = e
@@ -279,6 +290,7 @@ func (a *App) lookOnline() error {
 	if err2 == nil {
 		a.online.app = p
 	}
+	a.online.dev = dev
 	a.online.err = ""
 	if x := errors.Join(err, err2); x != nil {
 		if err == nil {
@@ -376,7 +388,7 @@ func (a *App) patchNotes() map[string]any {
 	c := a.conf()
 	e := inspect(c.Engine)
 	a.mu.Lock()
-	rel, app := engineReleases(a.online.engine), appReleases(appRepo, a.online.app)
+	rel, app := engineReleases(a.online.engine, a.online.dev), appReleases(appRepo, a.online.app)
 	a.mu.Unlock()
 	teq := []Note{}
 	for _, r := range rel {

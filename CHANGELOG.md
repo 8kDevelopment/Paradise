@@ -2,6 +2,24 @@
 
 Newest first.
 
+## 2.1.0 TEST
+
+### What changed
+- New engine version: Tequila 1.1.0 by recompdev ([recompdev/tequila](https://github.com/recompdev/tequila)). Paradise-Full.zip has it inside. Your settings are backed up before the update, and your mods, saves and options stay
+- After the update, Native builds render.pack once more, and Classic makes changed shaders again. Paradise says so and does not take it for an error
+- New settings: render scale from 33 to 100%, third-person view angle, depth of field only in cutscenes, finer hair, console-level detail, water in Ray Reconstruction, memory governor, smoother turning, and calls on the DualSense
+- FPS cap: any number from 10 to 1000
+- Resolution on Auto goes by your screen
+- Versions: a menu with all versions of Tequila. Going back needs no download when the version is still on your PC. Test builds are off until you switch them on
+- Settings as a file with date and time: export, import and backups. Files of Tequila's own launcher can be imported too
+- Hotkeys: change or switch off Tequila's keys, such as F3, F5 to F8 and F12
+- Mod Manager: Undo, finds files that were changed by hand, uses one copy of libraries that several mods bring, keeps VISE packages whole, and installs patches for Native
+- Benchmark V2 (experimental): ten scenes on a copy of your saves. Needs Native mode
+- OptiScaler frame generation now also for AMD and Intel, and it keeps what you saved in its own menu
+- Launch check: tells you about RivaTuner, about SMT on X3D processors, and more about small graphics cards
+- Shaders: Paradise now says how many still have to be built for your card. Before, it said "ready" too early. If the wait is too long, Play sooner starts the game earlier, with short stops in new places
+- Portuguese of Portugal is new. New texts are translated in all languages Tequila has
+
 ## 2.0.0 TEST
 
 ### What changed

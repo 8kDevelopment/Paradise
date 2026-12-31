@@ -2,7 +2,7 @@
 // The engine of the pages: it asks Paradise for its state, draws the open page from it, and sends the buttons back.
 const $ = s => document.querySelector(s)
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]))
-let S = null, D = null, W = {}, open = 'home', busy = new Set(), seenNotice = -1, sub = {graphics: 'presets', mods: 'mine', settings: 'general', notes: 'tequila'}, X = {}
+let S = null, D = null, W = {}, open = 'home', busy = new Set(), seenNotice = -1, sub = {graphics: 'presets', mods: 'mine', settings: 'general', notes: 'tequila', engine: 'main'}, X = {}
 const T = s => W[s] || s
 
 async function api(name, body) {
@@ -124,6 +124,8 @@ document.addEventListener('contextmenu', e => { if (!e.target.closest('input,.mo
 document.addEventListener('dragover', e => e.preventDefault()); document.addEventListener('drop', e => e.preventDefault())
 document.addEventListener('change', e => {
   const t = e.target, k = t.dataset
+  if (k.scale) return set('ini', 'upscaler_mode', modeOf(t.value))
+  if (k.cap) return set('opt', 'frame_cap', String(+t.value))
   if (k.ini) set('ini', k.ini, k.list ? k.list.split(',')[t.value] : t.value)
   else if (k.opt) set('opt', k.opt, k.list ? k.list.split(',')[t.value] : t.value.trim())
   else if (k.cfg) act('config', {[k.cfg]: t.value})
@@ -131,7 +133,9 @@ document.addEventListener('change', e => {
 })
 document.addEventListener('input', e => {
   const t = e.target, k = t.dataset
-  if (t.type === 'range') t.parentElement.querySelector('output').textContent = nice(k.list.split(',')[t.value])
+  if (k.scale) t.parentElement.querySelector('output').textContent = scaleText(modeOf(t.value))
+  else if (k.cap) t.parentElement.querySelector('output').textContent = t.value + ' FPS'
+  else if (t.type === 'range') t.parentElement.querySelector('output').textContent = nice(k.list.split(',')[t.value])
   if (k.find) { X[k.find] = t.value; clearTimeout(X.wait); X.wait = setTimeout(paint, 120) }
 })
 document.addEventListener('scroll', e => { if (e.target.classList?.contains('log')) X.stick = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 30 }, true)

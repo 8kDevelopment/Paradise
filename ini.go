@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 	"encoding/json"
 )
 
-// Setting is one line of Tequila's settings.ini. The list comes out of Tequila 1.0.0's own source.
+// Setting is one line of Tequila's settings.ini. The list comes out of Tequila's own source (tools/tequila.py).
 type Setting struct {
 	Key      string   `json:"key"`
 	Label    string   `json:"label"`
@@ -48,6 +49,14 @@ var settingOf = func() map[string]*Setting {
 
 type Values map[string]string
 
+// ownScale tells whether an upscaler mode is a part of the width, such as 0.75, and none of the named steps.
+func ownScale(v string) bool {
+	n, err := strconv.ParseFloat(v, 64)
+	return err == nil && n >= 0.33 && n <= 1 && scaleRE.MatchString(v)
+}
+
+var scaleRE = regexp.MustCompile(`^(0?\.\d{1,4}|1(\.0+)?)$`)
+
 const usual = "default"
 
 // value returns the text the file has to hold for v, or "" when v is none of the choices.
@@ -63,6 +72,9 @@ func (s *Setting) value(v string) string {
 		if strings.EqualFold(c, v) {
 			return c
 		}
+	}
+	if s.Key == "upscaler_mode" && ownScale(v) {
+		return v
 	}
 	if n, err := strconv.ParseFloat(v, 64); err == nil {
 		for _, c := range s.Choices {
@@ -212,6 +224,40 @@ func readText(p string) (string, error) {
 		return "", nil
 	}
 	return string(b), err
+}
+
+// chosenSize is the resolution chosen in the game's own menu, which counts before the one for the screen.
+func chosenSize(text string) (size string) {
+	for _, l := range strings.Split(text, "\n") {
+		if k, v, ok := entry(l); ok && k == "resolution" {
+			if strings.EqualFold(v, usual) {
+				size = ""
+			} else if v = strings.ToLower(v); optionOf["resolution"].valid(v) {
+				size = v
+			}
+		}
+	}
+	return
+}
+
+// tidyIni takes lines out that a later line of the same setting overrules. The last one counts, as in the game.
+func tidyIni(text string) (string, int) {
+	lines := strings.Split(text, "\n")
+	last := map[string]int{}
+	for i, l := range lines {
+		if k, _, ok := entry(l); ok && settingOf[k] != nil {
+			last[k] = i
+		}
+	}
+	out, n := []string{}, 0
+	for i, l := range lines {
+		if k, _, ok := entry(l); ok && settingOf[k] != nil && last[k] != i {
+			n++
+			continue
+		}
+		out = append(out, l)
+	}
+	return strings.Join(out, "\n"), n
 }
 
 func loadIni(data string) (Values, error) {

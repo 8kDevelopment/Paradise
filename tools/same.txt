@@ -1,0 +1,71 @@
+Graphics, start options, presets and keys in one file. What belongs to this PC, such as its screen, stays out. Your settings of now are backed up before an import.|Save your graphics and launch options to one file, or load a friend's. Resolution, HDR and folders stay on each PC. Your current settings are backed up before an import.
+This key cannot be used.|A hotkey needs a key of the keyboard, not Alt or F10.
+This key cannot be used. F10 opens Tequila's menu, and the mouse belongs to the game.|A hotkey needs a key of the keyboard, not Alt or F10.
+Start the benchmark|Run Benchmark v2
+Scene|Scenes
+Only in cutscenes|Cutscenes only
+Development updates|Allow dev updates
+Also offers the test builds from Ememas07/tequila, where the makers of Tequila try new things. They can break the game. Finished versions still come from recompdev.|Off by default. Also offers pre-release and release-candidate test builds from Ememas07/tequila, which can be less stable. Official releases from recompdev/tequila always come first.
+Night lights|Night Local Lights
+A street at night with many lamps and reflections.|Night street flythrough: local lights, reflections, denoising.
+Rain and wet streets|Rain & Wet Surfaces
+A boulevard and a bridge in the rain.|Rainy boulevard and bridge flythrough: wet reflections, ghosting.
+Fog and low sun|Fog & Low Sun
+A slow flight through fog, long shadows and plants.|Slow flythrough in volumetric fog: long shadows, foliage.
+Golden hour|Golden Hour Horizon
+A bridge and an avenue in the evening sun.|Bridge and avenue flythrough in low sun, distant reflections.
+Dense streets at dusk|Spot A (Evening)
+A flight between many buildings.|Flythrough of dense streets at dusk.
+People and traffic|Crowd & Traffic
+Busy streets. The result changes a little every time.|Street flythrough with people and traffic: simulation and 1% lows.
+Fast streaming|Streaming Glide
+A moving camera that needs new textures all the time.|Moving camera loop: texture streaming and hitches.
+City flight by day|City Flight (Day)
+Boulevard, overpass, river bridge and avenue.|Boulevard, overpass, river bridge and avenue flythrough.
+City flight at night|City Flight (Night)
+The same flight with lamps and reflections.|Night flythrough: reflections, local lights and streaming.
+City flight|City Flight
+Processor and memory|CPU + VRAM
+All scenes|Full Suite
+Neural Rendering|Neural Rendering
+Turns DLSS 5 Neural Rendering on or off.|Turns DLSS 5 Neural Rendering on or off while you play (F3 by default).
+Keyboard driving|Keyboard Driving
+Changes the keys between driving and walking.|Switches keys between driving and on-foot actions (F5 by default).
+Release the mouse|Release Mouse
+Lets the mouse leave the game window, and takes it back.|Releases the mouse from the game window and takes it back (F6 by default).
+First person|First Person
+Changes between first and third person.|Changes between first and third person (F7 by default).
+Vehicle camera|Vehicle Camera Auto-Center
+Goes through the ways the camera centers behind a car.|Goes through the auto-center modes (F8 by default).
+Saves a picture as PNG. Only in Native mode.|Saves a screenshot as PNG (F12 by default). Remove the key to turn it off.
+Fill gaps at camera cuts|Fill gaps at camera cuts (experimental)
+Experimental, for DLSS frame generation. Shows the last picture once more when a frame comes late. Turn it off if the game hitches regularly.|Off by default. With DLSS Frame Generation, shows the last picture once more when a frame comes late, so a camera cut does not flash on a variable refresh screen. Made for RTX 50. One RTX 5070 Ti got a long frame about every second with it: turn it off if you see regular hitches. Applies at the next launch.
+Can calm water that flickers at night. Only with Ray Reconstruction. Not tested in Classic.|Off by default. Tells DLSS Ray Reconstruction where water is instead of the ground below it, which can calm water that flickers at night. GeForce RTX with Ray Reconstruction only. Classic also needs Async Compute on and is untested.
+Thinner hair with less blur close up, with DLSS or DLAA. A change makes two shaders again at the next start.|On by default. Thinner hair strands and less blur on hair close up, with DLSS or DLAA in Native. No effect with FSR or XeSS. Changing it remakes two shaders at the next start; hair may shimmer more in motion.
+Console-level detail|Console-Level Detail
+On draws and loads only as far and as fine as a console. That is lighter for your PC.|Native draws and loads more than a console does: finer models above 1080p, finer textures for DLSS, FSR and XeSS and at driving speed, trees farther into reflections, longer fades. On keeps the game's own distances and fades, which is lighter on the PC and loads less. Sharper Textures and the Debug tab keep their say. Requires Native (applies on next launch).
+Radeon foliage fix|AMD Foliage Fix (RX 6000)
+Fewer dark, jagged outlines around trees. Made for RX 6000, experimental on RX 7000 and 9000. A change can make shaders again. Turn it off if the driver crashes.|(AMD Radeon) Reduces dark, jagged outlines around trees on AMD GPUs in Classic and Native. Tested on RX6000 series, support for 7000 and 9000 series is experimental. Changing this setting can rebuild shaders, turn it off if the driver crashes.
+Aggressive memory governor|Graphics memory governor
+Frees unused textures early. Try it when the game stutters because video memory runs short, most likely with 6 or 8 GB.|Off by default. Frees unused textures early, before Windows moves the game out of graphics memory. Try it if the game stutters when graphics memory runs short, most likely with 6 or 8 GB. Off keeps more textures ready. The basic memory limits always stay on.
+Spreads texture work over more frames when the camera turns fast. Textures may get sharp a little later.|Off by default. Spreads more of the texture work over several frames when the camera turns fast. Textures may sharpen later. No texture waits longer than about 0.1 seconds for it. Off keeps the usual pacing.
+Phone calls on the controller|Phone Calls on Controller
+Plays the voices of calls on the DualSense speaker. Needs DualSense speaker on All.|Off by default: voices of phone calls play on your main output with the rest of the game. Turn it on to hear them from the controller's own speaker instead. Needs DualSense Speaker set to All on.
+Which Ray Reconstruction model is used. Default is model D, with the least ghosting behind cars.|Applies when Ray Reconstruction is on. Auto keeps your in-game choice. With no override, DLSS uses preset D.
+The game did not answer for 30 seconds, so it ended itself.|The game stopped responding for 30 seconds and ended itself (0x80000003). Send the report from Open Logs Folder. If it repeats, try turning off Frame Generation and the Steam overlay.
+Results|Results
+Experimental|Experimental
+Tequila Hotkeys|Tequila Hotkeys
+Remove a key to turn its hotkey off. A game control on the same key has it first.|Remove a key to turn its hotkey off. A game control on the same key has it first.
+Accept changes|Accept changes
+Changed on disk|Changed on disk
+Versions|Versions
+Benchmark|Benchmark
+Passed|Passed
+Failed|Failed
+Incomplete|Incomplete
+Unfocused|Unfocused
+Quick|Quick
+Screenshot|Screenshot
+Export settings|Export settings
+Allow tearing|Allow tearing

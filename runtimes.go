@@ -12,7 +12,7 @@ import (
 )
 
 // The makers' files Tequila needs beside it. They come from the makers' own pages, and every file has to
-// have the SHA-256 that Tequila 1.0.0 names. Files that are not from a maker are never downloaded.
+// have the SHA-256 that Tequila 1.1.0 names. Files that are not from a maker are never downloaded.
 
 type Part struct{ Name, Inside, Sha string }
 

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -52,23 +53,36 @@ type EngineRelease struct {
 	URL     string `json:"-"`
 	Size    int64  `json:"size"`
 	Test    bool   `json:"test"`
+	Dev     bool   `json:"dev"`   // from the test page of Tequila's makers
+	Build   string `json:"build"` // when it is known before the download
 }
 
-// engineReleases lists the official releases that have a SHA-256.
-func engineReleases(l []release) (out []EngineRelease) {
+// engineReleases lists the releases that have a SHA-256. dev are the test builds, only there when the player asked for them.
+func engineReleases(l, dev []release) (out []EngineRelease) {
+	out = releasesFrom(repoName, l)
+	for _, r := range releasesFrom(devRepo, dev) {
+		if !slices.ContainsFunc(out, func(o EngineRelease) bool { return o.Version == r.Version }) {
+			r.Dev, r.Test = true, true
+			out = append(out, r)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return newer(out[i].Version, out[j].Version) })
+	return
+}
+
+func releasesFrom(repo string, l []release) (out []EngineRelease) {
 	for _, r := range l {
 		a := r.find(zipName)
 		if r.Draft || a == nil || a.sha() == "" || !numRE.MatchString(r.Tag) || a.Size <= 0 || a.Size > 256<<20 {
 			continue
 		}
 		v := strings.TrimPrefix(r.Tag, "v")
-		if v == known.Version && a.sha() != known.Zip { // this one is known for certain
+		if slices.ContainsFunc(knownAll, func(k Known) bool { return v == k.Version && a.sha() != k.Zip }) { // these are known for certain
 			continue
 		}
 		out = append(out, EngineRelease{Version: v, Date: r.Published.Format("2006-01-02"), Notes: r.Body, Sha: a.sha(), Size: a.Size, Test: r.Prerelease || strings.Contains(v, "-"),
-			URL: "https://github.com/" + repoName + "/releases/download/" + r.Tag + "/" + zipName})
+			URL: "https://github.com/" + repo + "/releases/download/" + r.Tag + "/" + zipName})
 	}
-	sort.SliceStable(out, func(i, j int) bool { return newer(out[i].Version, out[j].Version) })
 	return
 }
 
@@ -90,8 +104,8 @@ var manifests string // the folder where Paradise keeps them
 func manifestFile(build string) string { return filepath.Join(manifests, "tequila-"+build+".json") }
 
 func readManifest(build string) *Manifest {
-	if build == known.Build {
-		return &Manifest{Version: known.Version, Build: known.Build, Zip: known.Zip, Files: known.Files}
+	if k := knownBuild(build); k != nil {
+		return &Manifest{Version: k.Version, Build: k.Build, Zip: k.Zip, Files: k.Files}
 	}
 	var m Manifest
 	b, err := os.ReadFile(manifestFile(build))
@@ -144,8 +158,10 @@ func zipCheck(p string, list []EngineRelease) (EngineRelease, error) {
 	if err != nil {
 		return EngineRelease{}, err
 	}
-	if sha == known.Zip {
-		return EngineRelease{Version: known.Version, Sha: sha}, nil
+	for _, k := range knownAll {
+		if sha == k.Zip {
+			return EngineRelease{Version: k.Version, Sha: sha, Build: k.Build}, nil
+		}
 	}
 	for _, r := range list {
 		if r.Sha == sha {

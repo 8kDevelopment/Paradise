@@ -1,45 +1,190 @@
-INSTALL AND SET UP PARADISE AND PARADISEMP
+HOW TO INSTALL PARADISE, STEP BY STEP
 
-WHAT EACH PART IS FOR
+Take it slowly. There are 10 small steps, and Paradise shows you the next one: the big purple button on the
+Home page is always what comes next. You cannot break your game with this. Paradise never changes your game
+files.
 
-- Paradise (Paradise.exe): the launcher. Graphics, mods, saves, and the start of the game: Paradise.zip
-- Tequila: runs the game on Windows. It is inside Paradise-Full.zip. With Paradise.zip, Paradise downloads and checks it
-- ParadiseMP (ParadiseMP.exe): the server launcher. It starts the game through Paradise: ParadiseMP.zip, Paradise is in it
-- FasterMP (sixm.dll and sixm_host.dll): the online part inside the game. Made by other people, not included
-- The game: not included, and we can't help you find it. You need your own copy
+Time: about 10 minutes, and then one long first start.
 
 BEFORE YOU START
+----------------
 
-- Windows 10 or 11, 64-bit, with the newest graphics driver.
-- A graphics card with hardware ray tracing: RTX 20, RX 6000, Intel Arc, or newer. The game does not start without it.
-- 16 GB of memory or more. Let Windows manage the page file, and keep 20 GB free on the Windows drive.
-- Extract a zip first (right-click, Extract All). Never open a program from inside the zip.
-- Windows may show a SmartScreen warning, because the programs are not code signed. Only download them from
-  github.com/8kDevelopment/Paradise.
+Tick these off first:
 
-PART 1: PARADISE
+[ ] Windows 10 or 11, 64-bit
+[ ] A graphics card with ray tracing: NVIDIA RTX 20 or newer, AMD RX 6000 or newer, or Intel Arc
+[ ] The newest driver for that card, from NVIDIA, AMD or Intel
+[ ] 16 GB of memory or more
+[ ] 20 GB of free space on your Windows drive
+[ ] Your own copy of the game. It is not included, and we can't help you find it
 
-1. Put the Paradise folder where you like, but not in the game folder.
-2. Open Paradise.exe. With Paradise-Full.zip Tequila is there already. Else press Connect Tequila, then Set up for me.
-3. Press Connect the game and choose game_scarlett_master.exe.
-4. If it says Install runtime files, press it.
-5. Press Test connection. It checks every file of Tequila and the version of your game.
-6. In Graphics choose a preset. In Engine choose Classic or Native.
-7. Press Play.
+STEP 1: DOWNLOAD
+----------------
 
-Native needs game version 1.0.2.1 and about 11 GB of free space. Its first start builds render.pack once. That can take
-several minutes, up to half an hour on some PCs. Paradise shows how far it is. Leave it running.
+Download Paradise-Full.zip
+(https://github.com/8kDevelopment/Paradise/releases/download/v2.1.0/Paradise-Full.zip). That is the only file
+you need. Tequila, the engine that runs the game, is already inside.
 
-UPDATES: Engine, Updates, for Tequila. Settings, Updates, for Paradise. Both keep the old version, so you can go back.
+You can ignore the files with "source" in the name. They are for developers.
 
-PART 2: PARADISEMP
+STEP 2: EXTRACT THE ZIP
+-----------------------
 
-1. Set up Paradise first, so that the game starts.
-2. In Paradise, open the Mod Manager, press Add file and choose the FasterMP zip.
-3. Open ParadiseMP.exe, choose a server and press Play.
+1. Open your Downloads folder.
+2. Right-click Paradise-Full.zip and choose Extract All.
+3. Choose a place, for example C:\Games, and press Extract.
 
+You should see: a folder named Paradise, with Paradise.exe and a folder Tequila in it.
+
+Don't open Paradise from inside the zip, and don't put it in your game folder.
+
+STEP 3: OPEN PARADISE
+---------------------
+
+Double-click Paradise.exe.
+
+Windows may show a blue window, "Windows protected your PC". That is because the program is not code signed.
+If you got the zip from this GitHub page, press More info, then Run anyway.
+
+You should see: the Home page of Paradise.
+
+STEP 4: CHECK TEQUILA
+---------------------
+
+Look at the bottom left corner. It should say Tequila 1.1.0 with a green dot.
+
+Red dot? Press the purple button Connect Tequila, then Set up for me, and wait until it is done.
+
+STEP 5: CONNECT YOUR GAME
+-------------------------
+
+1. Press the purple button Connect the game.
+2. Go to your game folder and choose game_scarlett_master.exe.
+
+You should see: two green dots at the bottom left.
+
+STEP 6: INSTALL THE RUNTIME FILES
+---------------------------------
+
+If the purple button now says Install runtime files, press it and wait. These files come straight from NVIDIA,
+AMD, Intel and Microsoft, and Paradise checks every one.
+
+The button says Play already? Then skip this step.
+
+STEP 7: LOOK AT THE LAUNCH CHECK
+--------------------------------
+
+Click Play in the menu on the left and look at Launch check.
+
+- Green: All good
+- Yellow: A tip. You can play
+- Red: Has to be fixed first. Press the button beside it
+
+NVIDIA card? Press Set at NVIDIA profile once, and say Yes when Windows asks.
+
+STEP 8: PICK YOUR GRAPHICS
+--------------------------
+
+Click Graphics, then Presets, and press one:
+
+- 6 GB of memory: Low
+- 8 GB of memory: Medium
+- 12 GB or more: High
+
+You can change it at any time. If you are not sure about Engine mode, leave it on Classic.
+
+STEP 9: PRESS PLAY
+------------------
+
+1. Close your browser and other big programs. The next step needs your processor.
+2. Go to Home and press Play.
+3. If Paradise asks "Prepare the shaders first?", press Play anyway. It is the shorter way in. The game can
+   stop for a few seconds in new places at the beginning.
+
+STEP 10: WAIT. THIS IS NORMAL!
+------------------------------
+
+The first start builds shaders for your graphics card. It is not frozen and not broken.
+
+- You see a dark screen with a bar, "Compiling shaders".
+- Your processor works at 100%, and your PC can feel slow.
+- It can take from some minutes to more than an hour. An old 4-core processor is on the slow side.
+- Leave the game open until the bar is gone.
+- Did you close it? No problem. Finished shaders are kept, and the next start goes on from there.
+
+The next starts are shorter, because finished shaders are kept.
+
+That's it. Have fun! In the game, F10 opens Tequila's menu.
+
+============================================================
+YOU ALREADY HAVE PARADISE
+
+From Paradise 2.0.0
+
+1. Download and extract Paradise-Full.zip into a new folder. Keep the old folder, because Paradise goes on
+   using the Tequila in it.
+2. Open the new Paradise.exe.
+3. Press Update at "Tequila 1.1.0 is available."
+
+Your settings are backed up first. Mods and saves stay. The next start builds changed shaders again (step 10).
+
+From Paradise 1
+
+Do all 10 steps. Your saves and graphics settings stay. Add your mods again in the Mod Manager. The old engine
+folder is not needed any more.
+
+Going back: open Engine, Versions for an older Tequila, or Settings, Updates for an older Paradise.
+
+============================================================
+EXTRAS
+
+MODS
+----
+
+1. Open Mod Manager and press Add file.
+2. Choose the zip of the mod and press Install.
+3. Does something go wrong? Press Undo, or switch off Load mods.
+
+A mod is a program with full access to your PC. Use only mods you trust.
+
+NATIVE MODE
+-----------
+
+Native makes a Windows program from your own game. It needs game version 1.0.2.1, Resizable BAR switched on in
+the BIOS, and about 11 GB of free space. The first start builds render.pack once. That can take several
+minutes, up to half an hour on some PCs. If your PC cannot do it, Paradise says why and uses Classic.
+
+ONLINE SERVERS WITH PARADISEMP
+------------------------------
+
+1. Do the 10 steps first, so that the game starts.
+2. In Paradise, open Mod Manager, press Add file and choose the FasterMP zip. FasterMP is made by other people
+   and is not included.
+3. Download ParadiseMP.zip (https://github.com/8kDevelopment/Paradise/releases/tag/mp-v0.6.1) and extract it.
+4. Open ParadiseMP.exe. All four checks should be green. A red one tells you what to do.
+5. Choose a server and press Play.
+
+============================================================
 IF SOMETHING GOES WRONG
 
-- Play shows a Launch check. Everything that is red has to be fixed first.
-- Does it also happen in Classic, and with Load mods off?
-- Engine, Diagnostics, Save crash report makes a zip to send. Your name and addresses are taken out of it.
+- "Windows protected your PC": Step 3: More info, then Run anyway, if the zip is from this GitHub page
+- "Compiling shaders" for a long time: Normal at the first start. Leave it open, and close other programs
+- Play is blocked: Open the Play page. Fix everything with a red dot
+- I can't find game_scarlett_master.exe: It is in the folder of your own copy of the game. Paradise can't
+   bring it
+- Native starts Classic instead: Paradise says why. Often Resizable BAR is off in the BIOS
+- Low FPS: Choose a lower preset, or a lower resolution
+- Broken picture or a crash: Switch Load mods off and use Classic
+- The new Tequila is worse for me: Engine, Versions, and go back to the older one
+- yours is build ... or HTTP 451 when you join a server: Your FasterMP is too old. Get the newest one from
+   fastermp.app and add it again
+
+Still stuck? Open Engine, Diagnostics and press Save crash report. Send us the zip and write what you were
+doing. Your name, PC name, IP addresses and passwords are taken out. Nothing is sent by itself.
+
+============================================================
+CREDIT
+
+Tequila (https://github.com/recompdev/tequila) is made by recompdev (GPL-3.0). All credit for running the game
+on Windows goes to recompdev and the people named in its ATTRIBUTION. Paradise is the launcher around it. The
+Tequila files in Paradise-Full.zip are the official ones, unchanged. Thank you, recompdev!

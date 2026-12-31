@@ -24,20 +24,32 @@ const (
 	gameExe   = "game_scarlett_master.exe"
 	titleID   = "7952987A"
 	repoName  = "recompdev/tequila"
+	devRepo   = "Ememas07/tequila" // where Tequila's makers put their test builds
 	zipName   = "tequila-win64.zip"
 )
 
-// Known is the release this Paradise was made for: its files with their SHA-256.
+// Known is a release with its files and their SHA-256. The first in known.json is the one this Paradise was made for.
 type Known struct {
-	Version, Build, Zip string
-	Size                int64
-	Files               map[string]string
+	Version, Date, Build, Zip string
+	Size                      int64
+	Files                     map[string]string
 }
 
 //go:embed known.json
 var knownJSON []byte
 
-var known = func() (k Known) { must(json.Unmarshal(knownJSON, &k)); return }()
+var knownAll = func() (k []Known) { must(json.Unmarshal(knownJSON, &k)); return }()
+
+var known = knownAll[0]
+
+func knownBuild(build string) *Known {
+	for i := range knownAll {
+		if knownAll[i].Build == build {
+			return &knownAll[i]
+		}
+	}
+	return nil
+}
 
 func must(err error) {
 	if err != nil {
@@ -57,6 +69,7 @@ type Engine struct {
 	OK       bool     `json:"ok"`
 	Problem  string   `json:"problem"`
 	Version  string   `json:"version"`
+	Date     string   `json:"date"` // of the release, from its own CHANGELOG.md
 	Build    string   `json:"build"`
 	Native   bool     `json:"native"`   // the files of the Native version are there
 	Classic  bool     `json:"classic"`  // the files Classic needs are there
@@ -115,11 +128,21 @@ var headRE = regexp.MustCompile(`(?m)^## v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)`)
 
 // readVersion takes the version from Tequila's own CHANGELOG.md, whose first heading is that of the release.
 func readVersion(dir, build string) string {
-	if build == known.Build {
-		return known.Version
+	if k := knownBuild(build); k != nil {
+		return k.Version
 	}
 	b, _ := os.ReadFile(filepath.Join(dir, "CHANGELOG.md"))
 	if m := headRE.FindSubmatch(b); m != nil {
+		return string(m[1])
+	}
+	return ""
+}
+
+var dateRE = regexp.MustCompile(`(?m)^## v\S+ \((20\d\d-\d\d-\d\d)\)`)
+
+func readDate(dir string) string {
+	b, _ := os.ReadFile(filepath.Join(dir, "CHANGELOG.md"))
+	if m := dateRE.FindSubmatch(b); m != nil {
 		return string(m[1])
 	}
 	return ""
@@ -199,7 +222,7 @@ func look(dir string) Engine {
 		e.Problem = "This tequila.exe has no build ID, so it is not a Tequila release."
 		return e
 	}
-	e.Build, e.Version = b, readVersion(dir, b)
+	e.Build, e.Version, e.Date = b, readVersion(dir, b), readDate(dir)
 	e.Native, e.Classic = true, true
 	for _, f := range nativeFiles {
 		if !isFile(filepath.Join(dir, filepath.FromSlash(f))) {
@@ -222,12 +245,10 @@ func look(dir string) Engine {
 
 // verify compares every file of the release with its SHA-256.
 func verify(dir string, e Engine, step func(done, all int)) Engine {
-	want := known.Files
-	if e.Build != known.Build {
-		if want = installedHashes(dir, e.Build); want == nil {
-			e.Official = "unknown"
-			return e
-		}
+	want := installedHashes(dir, e.Build)
+	if want == nil {
+		e.Official = "unknown"
+		return e
 	}
 	e.Changed, e.Official = nil, "yes"
 	n := 0
@@ -250,6 +271,10 @@ func verify(dir string, e Engine, step func(done, all int)) Engine {
 	}
 	sortStrings(e.Changed)
 	return e
+}
+
+func olderThan(e Engine, v string) bool {
+	return e.OK && e.Version != "" && newer(v, e.Version) && !strings.HasPrefix(e.Version, v+"-")
 }
 
 // Game is the chosen program of the game.

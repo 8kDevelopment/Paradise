@@ -116,7 +116,7 @@ func TestRealRelease(t *testing.T) {
 		t.Skip("TEQUILA_DIR is not set")
 	}
 	e := look(dir)
-	if !e.OK || e.Version != "1.0.0" || e.Build != "e5ae11a553eb-20261230034931" || !e.Native || !e.Classic || len(e.Missing) > 0 {
+	if !e.OK || e.Version != "1.1.0" || e.Date != "2026-12-31" || e.Build != "156812b6f3e6-20261231111311" || !e.Native || !e.Classic || len(e.Missing) > 0 {
 		t.Fatalf("%+v", e)
 	}
 	if e = verify(dir, e, nil); e.Official != "yes" {
@@ -124,13 +124,13 @@ func TestRealRelease(t *testing.T) {
 	}
 	zp := os.Getenv("TEQUILA_ZIP")
 	r, err := zipCheck(zp, nil)
-	if err != nil || r.Version != "1.0.0" {
+	if err != nil || r.Version != "1.1.0" || r.Sha != "9c0351a85e716320be1e4ea5a320f755bcdf99bf065fac2903d67f9c13cc340a" {
 		t.Fatal(r, err)
 	}
 	manifests = t.TempDir()
 	to := filepath.Join(t.TempDir(), "Tequila")
 	e, err = installEngine(zp, r.Sha, r.Version, to, filepath.Join(t.TempDir(), gameExe), time.Now(), func(string, int64, int64) {})
-	if err != nil || !e.OK || e.Version != "1.0.0" {
+	if err != nil || !e.OK || e.Version != "1.1.0" {
 		t.Fatal(e, err)
 	}
 	if e = verify(to, e, nil); e.Official != "yes" {
@@ -228,7 +228,7 @@ func TestIni(t *testing.T) {
 
 // Every setting that a page offers has to be one Tequila takes, in all its values.
 func TestEverySetting(t *testing.T) {
-	if len(schema.Settings) != 220 {
+	if len(schema.Settings) != 221 {
 		t.Fatal(len(schema.Settings))
 	}
 	for _, s := range schema.Settings {
@@ -271,6 +271,9 @@ func TestEveryOption(t *testing.T) {
 			eng = "classic"
 		}
 		base := Options{"engine": eng}
+		if o.Key == "ds_phone_calls" {
+			base["ds_speaker"] = "all"
+		}
 		vals := o.Choices
 		if len(vals) == 0 {
 			vals = []string{fmt.Sprint(max(o.Min, 1))}
@@ -333,7 +336,7 @@ func TestLaunchArgs(t *testing.T) {
 func TestLocks(t *testing.T) {
 	all := map[string]bool{}
 	for k := range have(t.TempDir()) {
-		all[k] = k != "mfg" && k != "nr" && k != "warp" && k != "int8" && k != "optiscaler"
+		all[k] = k != "mfg" && k != "nr" && k != "warp" && k != "int8" && k != "optiscaler" && k != "old"
 	}
 	try := func(gpu, vendor string, ini Values, key, val string, free bool) {
 		h := Hardware{GPU: gpu, Vendor: vendor, VRAM: 12, RT: 11, HDR: 1}
@@ -404,7 +407,10 @@ func TestPresets(t *testing.T) {
 					ini[k] = v
 				}
 			}
-			if !p.matches(ini, with(Options{}, "engine", first(p.Opt["engine"], "classic"))) {
+			if !p.matches(ini, func() Options {
+				o := with(p.Opt, "vsync", "on")
+				return with(o, "engine", first(p.Opt["engine"], "classic"))
+			}()) {
 				t.Errorf("%s is not found again", n[0])
 			}
 		}
@@ -543,8 +549,8 @@ func TestVersions(t *testing.T) {
 		}
 	}
 	sha := "sha256:" + strings.Repeat("a", 64)
-	l := engineReleases([]release{{Tag: "v1.1.0-rc1", Assets: []asset{{Name: zipName, Digest: sha, Size: 5}}}, {Tag: "v1.0.0", Assets: []asset{{Name: zipName, Digest: sha, Size: 5}}},
-		{Tag: "v0.9.0", Assets: []asset{{Name: zipName, Size: 5}}}, {Tag: "v0.8.0", Assets: []asset{{Name: zipName, Digest: "sha256:" + strings.Repeat("b", 64), Size: 5}}}})
+	l := engineReleases([]release{{Tag: "v1.2.0-rc1", Assets: []asset{{Name: zipName, Digest: sha, Size: 5}}}, {Tag: "v1.0.0", Assets: []asset{{Name: zipName, Digest: sha, Size: 5}}},
+		{Tag: "v0.9.0", Assets: []asset{{Name: zipName, Size: 5}}}, {Tag: "v0.8.0", Assets: []asset{{Name: zipName, Digest: "sha256:" + strings.Repeat("b", 64), Size: 5}}}}, nil)
 	if len(l) != 2 || !l[0].Test || l[1].Version != "0.8.0" {
 		t.Errorf("a 1.0.0 with another SHA-256 and one without must not be offered: %+v", l)
 	}
@@ -630,8 +636,19 @@ func TestNativeFiles(t *testing.T) {
 	for _, f := range []string{"pipelines/pc/a", "pipelines/blobs.bin", "shaders/aa/b", "textures/x"} {
 		put(t, filepath.Join(cache, f), []byte("12345"))
 	}
-	if s := nativeState(dir, cache); !s.Made || s.Size != 15 {
+	if s := nativeState(dir, cache, ""); !s.Made || s.Size != 15 {
 		t.Errorf("%+v", s)
+	}
+	if s := nativeState(dir, cache, buildA); !s.Made || s.Stale {
+		t.Errorf("%+v", s)
+	}
+	if s := nativeState(dir, cache, buildB); s.Made || !s.Stale || s.Needed > 8<<30 { // Tequila was updated
+		t.Errorf("%+v", s)
+	}
+	later := time.Now().Add(time.Hour)
+	os.Chtimes(filepath.Join(dir, "native", "tequila_native.dll"), later, later)
+	if s := nativeState(dir, cache, ""); !s.Stale {
+		t.Error("the pack is older than Tequila", s)
 	}
 	if n, err := cleanNative(dir, cache); err != nil || n != 20 || !look(dir).OK || !isFile(filepath.Join(cache, "shaders/aa/b")) || isDir(filepath.Join(cache, "pipelines/pc")) {
 		t.Error(n, err)
@@ -645,29 +662,29 @@ func TestNativeFiles(t *testing.T) {
 func TestOptiScaler(t *testing.T) {
 	d := t.TempDir()
 	tequilaAt(t, d, "1.0.0", buildA)
-	for _, f := range optiFrom(d) {
+	for _, f := range optiFrom(d, "nvidia") {
 		if f[0] != "" {
 			put(t, f[0], []byte(filepath.Base(f[0])))
 		}
 	}
-	if err := optiSync(d, false, "3x"); err != nil || !isFile(filepath.Join(d, "dxgi.dll")) {
+	if err := optiSync(d, false, "3x", "nvidia"); err != nil || !isFile(filepath.Join(d, "dxgi.dll")) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(filepath.Join(d, "OptiScaler.ini"))
 	if !strings.Contains(string(b), "InterpolationCount=2\r\n") || !strings.Contains(string(b), `NvngxDlssPath=.\dlss`) {
 		t.Error(string(b))
 	}
-	if err := optiSync(d, true, "2x"); err != nil || isFile(filepath.Join(d, "dxgi.dll")) || !isFile(filepath.Join(d, "native", "dxgi.dll")) {
+	if err := optiSync(d, true, "2x", "nvidia"); err != nil || isFile(filepath.Join(d, "dxgi.dll")) || !isFile(filepath.Join(d, "native", "dxgi.dll")) {
 		t.Error("the other engine", err)
 	}
-	if err := optiSync(d, true, "off"); err != nil || isFile(filepath.Join(d, "native", "dxgi.dll")) || isDir(filepath.Join(d, "native", "OptiScaler")) || !look(d).Native {
+	if err := optiSync(d, true, "off", "nvidia"); err != nil || isFile(filepath.Join(d, "native", "dxgi.dll")) || isDir(filepath.Join(d, "native", "OptiScaler")) || !look(d).Native {
 		t.Error("off", err)
 	}
 	put(t, filepath.Join(d, "dxgi.dll"), []byte("the player's"))
-	if optiSync(d, false, "2x") == nil {
+	if optiSync(d, false, "2x", "nvidia") == nil {
 		t.Error("replaced a file of the player")
 	}
-	optiSync(d, false, "off")
+	optiSync(d, false, "off", "nvidia")
 	if b, _ := os.ReadFile(filepath.Join(d, "dxgi.dll")); string(b) != "the player's" {
 		t.Error("the player's file is gone")
 	}
@@ -713,10 +730,10 @@ func TestMods(t *testing.T) {
 	}
 	if m := by("old"); m.On {
 		t.Error("off")
-	} else if b.set(m, true); !by("old").On {
+	} else if b.set(m, true, time.Now()); !by("old").On {
 		t.Error("switched on from the old way")
 	}
-	if err := b.set(by("cool-1"), false); err != nil || !isFile(filepath.Join(b.mods(), "disabled", "cool.dll")) || by("cool-1").On {
+	if err := b.set(by("cool-1"), false, time.Now()); err != nil || !isFile(filepath.Join(b.mods(), "disabled", "cool.dll")) || by("cool-1").On {
 		t.Error("off", err)
 	}
 	put(t, filepath.Join(b.mods(), "cool.ini"), []byte("a=2"))
@@ -727,7 +744,7 @@ func TestMods(t *testing.T) {
 	if x, _ := os.ReadFile(filepath.Join(b.mods(), "cool.ini")); string(x) != "a=2" {
 		t.Error("the player's settings of the mod are gone")
 	}
-	if b.set(by("cool-1"), true); !by("cool-1").On {
+	if b.set(by("cool-1"), true, time.Now()); !by("cool-1").On {
 		t.Error("on")
 	}
 	zp, err := b.backup(now)
@@ -879,5 +896,22 @@ func TestOwnTequila(t *testing.T) {
 	}
 	if !strings.HasPrefix(overlayTheme, "obsidian;") || strings.Contains(overlayTheme, "fbbf24") {
 		t.Error("the menu in the game needs Paradise's colors")
+	}
+}
+
+func TestShadersLeft(t *testing.T) {
+	var f Findings
+	f.read("INFO larp_gpu::host: 59.6 fps, 9 draws/frame; dropped per frame: 0 without a host pipeline (23399 being made), 0 indirect executions")
+	if !f.Counted || f.Left != 23399 {
+		t.Fatal(f)
+	}
+	a := &App{cfg: freshConfig()}
+	if a.unbuilt() {
+		t.Error("a new player has nothing unfinished")
+	}
+	for n, want := range map[int]bool{-1: true, 23399: true, 40: false} {
+		if a.cfg.Left = n; a.unbuilt() != want {
+			t.Error(n)
+		}
 	}
 }

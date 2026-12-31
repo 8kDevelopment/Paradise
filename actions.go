@@ -1,12 +1,16 @@
 package main
 
 import (
+	"archive/zip"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -32,7 +36,7 @@ func init() {
 		"set":    func(a *App, in In) (any, error) { return nil, a.change(in.m("ini"), in.m("opt")) },
 		"config": configure,
 
-		"play":     func(a *App, _ In) (any, error) { return nil, a.play() },
+		"play":     func(a *App, in In) (any, error) { q, _ := in["quick"].(bool); return nil, a.start("", q) },
 		"stop":     stopRun,
 		"making":   func(a *App, in In) (any, error) { return nil, makingAct(a, in.s("do")) },
 		"prepare":  func(a *App, _ In) (any, error) { return nil, a.job("shaders", "Preparing shaders", a.ready(a.prepare)) },
@@ -56,9 +60,24 @@ func init() {
 		"preset-reset":   presetReset,
 		"ini-backups":    func(a *App, _ In) (any, error) { return iniList(a), nil },
 
+		"settings-export":  settingsExport,
+		"settings-import":  settingsImport,
+		"settings-backup":  settingsBackup,
+		"settings-restore": settingsRestore,
+		"settings-packs":   func(a *App, _ In) (any, error) { return a.packs(), nil },
+		"hotkeys":          func(a *App, _ In) (any, error) { return readHotkeys(a.keysText()), nil },
+		"hotkey":           hotkeySet,
+		"bench":            benchState,
+		"bench-start":      benchStart,
+		"bench-delete":     benchDelete,
+		"engine-list":      engineList,
+		"engine-bundle":    engineBundle,
+
 		"mods":         func(a *App, _ In) (any, error) { return modsNow(a), nil },
 		"mod-set":      modSet,
 		"mod-remove":   modRemove,
+		"mod-undo":     modUndo,
+		"mod-accept":   modAccept,
 		"mod-file":     modFile,
 		"mod-yes":      modYes,
 		"mod-no":       func(a *App, _ In) (any, error) { a.mu.Lock(); a.plan = nil; a.mu.Unlock(); return nil, nil },
@@ -144,7 +163,7 @@ func forget(c *Config, what string) {
 
 func configure(a *App, in In) (any, error) {
 	return nil, a.edit(func(c *Config) {
-		for k, p := range map[string]*bool{"minimise": &c.Minimise, "boost": &c.Boost, "backup": &c.Backup, "updates": &c.Updates, "tests": &c.Tests, "notify": &c.Notify,
+		for k, p := range map[string]*bool{"minimise": &c.Minimise, "boost": &c.Boost, "backup": &c.Backup, "updates": &c.Updates, "tests": &c.Tests, "dev": &c.Dev, "notify": &c.Notify,
 			"glass": &c.Look.Glass, "motion": &c.Look.Motion, "dense": &c.Look.Dense} {
 			if v, ok := in[k].(bool); ok {
 				*p = v
@@ -344,6 +363,85 @@ func canWrite(dir string) bool {
 	return os.Remove(f.Name()) == nil
 }
 
+// bundled is the Tequila that came with this Paradise, when it is newer than the one that is connected.
+func (a *App) bundled() string {
+	own, c := a.ownTequila(), a.conf()
+	if own == "" || c.Engine == "" || strings.EqualFold(filepath.Clean(own), filepath.Clean(c.Engine)) {
+		return ""
+	}
+	n, e := look1(own), inspect(c.Engine)
+	if !e.OK || n != known.Build || !newer(known.Version, first(e.Version, "0.0.0")) {
+		return ""
+	}
+	return known.Version
+}
+
+var ownMemo struct {
+	sync.Mutex
+	key, build string
+}
+
+// look1 reads the build of the Tequila beside Paradise once.
+func look1(dir string) string {
+	k := stampOf(filepath.Join(dir, engineExe))
+	ownMemo.Lock()
+	defer ownMemo.Unlock()
+	if ownMemo.key != k {
+		ownMemo.key, ownMemo.build = k, look(dir).Build
+	}
+	return ownMemo.build
+}
+
+// engineBundle updates the connected Tequila with the one beside Paradise, without a download. Every file is
+// checked against its SHA-256 first.
+func engineBundle(a *App, _ In) (any, error) {
+	if a.bundled() == "" {
+		return nil, errors.New("your Tequila is as new as the one beside Paradise")
+	}
+	dir, own := a.conf().Engine, a.ownTequila()
+	return nil, a.job("engine", "Checking the SHA-256", func(say func(string, int64, int64)) (string, error) {
+		f, err := os.CreateTemp("", "paradise-tequila-*.zip")
+		if err != nil {
+			return "", err
+		}
+		defer os.Remove(f.Name())
+		err = zipFolder(f, own, known.Files, func(d, t int64) { say("Checking the files of Tequila", d, t) })
+		if e := f.Close(); err == nil {
+			err = e
+		}
+		if err != nil {
+			return "", err
+		}
+		sha, err := fileSHA(f.Name())
+		if err != nil {
+			return "", err
+		}
+		return a.putEngine(f.Name(), sha, known.Version, dir, say)
+	})
+}
+
+// zipFolder packs exactly these files, and only when each has its SHA-256.
+func zipFolder(w io.Writer, dir string, files map[string]string, say Progress) error {
+	z := zip.NewWriter(w)
+	n := int64(0)
+	for name, sha := range files {
+		b, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+		if err != nil || sumOf(b) != sha {
+			return errors.New("the Tequila beside Paradise is not complete: " + name + ". Extract Paradise-Full.zip again")
+		}
+		o, err := z.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
+		if err == nil {
+			_, err = o.Write(b)
+		}
+		if err != nil {
+			return err
+		}
+		n++
+		say(n, int64(len(files)))
+	}
+	return z.Close()
+}
+
 // connectOwn connects the Tequila that came with Paradise, when none was chosen yet. It looks nowhere else.
 func (a *App) connectOwn(dir string) bool {
 	return a.conf().Engine == "" && look(dir).OK && a.setEngine(dir) == nil
@@ -355,6 +453,12 @@ func (a *App) putEngine(zp, sha, version, dir string, say func(string, int64, in
 		return "", errors.New("the game is still running. Close it first")
 	}
 	old := look(dir)
+	if old.OK { // the settings as they were with the old version
+		say("Backing up your settings", 0, 0)
+		if _, err := a.backupAll("Before Tequila "+first(version, "update"), time.Now()); err != nil {
+			return "", err
+		}
+	}
 	e, err := installEngine(zp, sha, version, dir, c.Game, time.Now(), say)
 	if err != nil {
 		return "", err
@@ -367,9 +471,19 @@ func (a *App) putEngine(zp, sha, version, dir string, say func(string, int64, in
 			c.log("Tequila " + first(e.Version, e.Build) + " installed")
 		}
 	})
+	did, err := a.migrate(time.Now())
+	if err != nil {
+		return "", errors.New("Tequila is installed, but your settings could not be fitted: " + err.Error())
+	}
+	if len(did) > 0 {
+		a.edit(func(c *Config) { c.log("Settings: " + strings.Join(did, ", ")) })
+	}
 	v := a.engineStamp() + "|yes|"
 	a.edit(func(c *Config) { c.Verified = v })
 	s := "Tequila " + first(e.Version, e.Build) + " is installed and connected."
+	if old.OK && old.Build != e.Build {
+		s += " The next start makes changed shaders again. Your settings, mods and saves are as before."
+	}
 	if m := missing(dir, a.hard()); len(m) > 0 {
 		s += " Now install the runtime files."
 	}
@@ -390,10 +504,10 @@ func engineInstall(a *App, in In) (any, error) {
 			return "", err
 		}
 		a.mu.Lock()
-		l := engineReleases(a.online.engine)
+		l := engineReleases(a.online.engine, a.online.dev)
 		a.mu.Unlock()
 		for _, r := range l {
-			if r.Version != want && !(want == "" && !r.Test) {
+			if r.Version != want && !(want == "" && !r.Test) || r.Dev && !a.conf().Dev || newer("1.0.0", r.Version) {
 				continue
 			}
 			f, err := os.CreateTemp("", "paradise-tequila-*.zip")
@@ -434,12 +548,12 @@ func engineZip(a *App, in In) (any, error) {
 	}
 	return nil, a.job("engine", "Checking the SHA-256", func(say func(string, int64, int64)) (string, error) {
 		a.mu.Lock()
-		l := engineReleases(a.online.engine)
+		l := engineReleases(a.online.engine, a.online.dev)
 		a.mu.Unlock()
 		r, err := zipCheck(zp, l)
 		if err != nil && len(l) == 0 && a.lookOnline() == nil {
 			a.mu.Lock()
-			l = engineReleases(a.online.engine)
+			l = engineReleases(a.online.engine, a.online.dev)
 			a.mu.Unlock()
 			r, err = zipCheck(zp, l)
 		}
@@ -448,6 +562,54 @@ func engineZip(a *App, in In) (any, error) {
 		}
 		return a.putEngine(zp, r.Sha, r.Version, dir, say)
 	})
+}
+
+// EngineLine is one version in the version menu.
+type EngineLine struct {
+	EngineRelease
+	Here  bool   `json:"here"`  // it is the one that is installed
+	Local string `json:"local"` // the build that is still on this PC, for going back without a download
+}
+
+// engineList is the version menu: what can be downloaded, and what is still on this PC.
+func engineList(a *App, _ In) (any, error) {
+	c := a.conf()
+	e := inspect(c.Engine)
+	a.mu.Lock()
+	l := engineReleases(a.online.engine, a.online.dev)
+	a.mu.Unlock()
+	back := map[string]string{}
+	for _, r := range rollbacks(c.Engine) {
+		if back[r.Version] == "" {
+			back[r.Version] = r.Build
+		}
+	}
+	out := []EngineLine{}
+	add := func(r EngineRelease) {
+		for _, k := range knownAll {
+			if k.Version == r.Version {
+				r.Build = k.Build
+			}
+		}
+		r.Notes = ""
+		out = append(out, EngineLine{r, e.OK && r.Version == e.Version, back[r.Version]})
+		delete(back, r.Version)
+	}
+	for _, r := range l {
+		if newer("1.0.0", r.Version) || r.Test && !r.Dev && !c.Tests || r.Dev && !c.Dev {
+			continue
+		}
+		add(r)
+	}
+	for v, b := range back { // without internet these are all
+		add(EngineRelease{Version: v, Build: b})
+		out[len(out)-1].Local = b
+	}
+	if e.OK && !slices.ContainsFunc(out, func(x EngineLine) bool { return x.Here }) {
+		add(EngineRelease{Version: e.Version, Build: e.Build, Date: e.Date})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return newer(out[i].Version, out[j].Version) })
+	return out, nil
 }
 
 func engineRepair(a *App, _ In) (any, error) {
@@ -473,7 +635,7 @@ func engineBack(a *App, in In) (any, error) {
 		if err != nil {
 			return "", err
 		}
-		a.edit(func(c *Config) { c.Verified = ""; c.log("Went back to Tequila " + first(e.Version, e.Build)) })
+		a.edit(func(c *Config) { c.Verified = ""; c.log("Switched to Tequila " + first(e.Version, e.Build)) })
 		return "Tequila " + first(e.Version, e.Build) + " is back.", nil
 	})
 }
@@ -762,6 +924,7 @@ type ModsView struct {
 	Backups []ModBackup `json:"backups"`
 	News    []string    `json:"news"`
 	Plan    *ModPlan    `json:"plan"`
+	Undo    string      `json:"undo"` // what the last step was
 	Dir     string      `json:"dir"`
 	Blocked string      `json:"blocked"`
 }
@@ -774,6 +937,9 @@ func modsNow(a *App) ModsView {
 		return v
 	}
 	v.Mods, v.Dir = a.box().list(), a.box().mods()
+	if s := a.box().steps(); len(s) > 0 {
+		v.Undo = s[0].What
+	}
 	if err := a.box().mayChange(c.Game); err != nil {
 		v.Blocked = sentence(err)
 	}
@@ -801,7 +967,7 @@ func modSet(a *App, in In) (any, error) {
 		return nil, err
 	}
 	defer a.changed()
-	return nil, a.box().set(m, in.b("on"))
+	return nil, a.box().set(m, in.b("on"), time.Now())
 }
 
 func modRemove(a *App, in In) (any, error) {
@@ -816,6 +982,33 @@ func modRemove(a *App, in In) (any, error) {
 		return nil, err
 	}
 	a.tell(false, m.Name+" is removed.", "Its files are in mods\\removed.")
+	return nil, nil
+}
+
+func modUndo(a *App, _ In) (any, error) {
+	if err := a.modsFree(); err != nil {
+		return nil, err
+	}
+	what, err := a.box().undo(time.Now())
+	if err != nil {
+		return nil, err
+	}
+	a.tell(false, "Taken back.", what)
+	return nil, nil
+}
+
+func modAccept(a *App, in In) (any, error) {
+	if err := a.modsFree(); err != nil {
+		return nil, err
+	}
+	m, err := a.box().find(in.s("id"))
+	if err != nil {
+		return nil, err
+	}
+	if err := a.box().accept(m, time.Now()); err != nil {
+		return nil, err
+	}
+	a.tell(false, "The changes are accepted.", m.Name)
 	return nil, nil
 }
 
@@ -868,11 +1061,12 @@ func modYes(a *App, _ In) (any, error) {
 	if p == nil {
 		return nil, errors.New("no mod is waiting")
 	}
-	if err := a.box().install(*p, time.Now()); err != nil {
+	notes, err := a.box().add(*p, time.Now())
+	if err != nil {
 		return nil, err
 	}
 	a.edit(func(c *Config) { c.log("Mod installed: " + strings.TrimSpace(p.Name+" "+p.Tag)) })
-	a.tell(false, p.Name+" is installed.", "It loads at the next start of the game.")
+	a.tell(false, p.Name+" is installed.", strings.TrimSpace("It loads at the next start of the game. "+strings.Join(notes, " ")))
 	return nil, nil
 }
 
@@ -1234,7 +1428,7 @@ func openThing(a *App, in In) (any, error) {
 	}
 	c := a.conf()
 	at := map[string]string{"engine": c.Engine, "mods": a.box().mods(), "removed": filepath.Join(a.box().mods(), "removed"), "saves": filepath.Dir(a.saves()), "savebackups": a.saveBackups(),
-		"logs": a.logs(), "reports": filepath.Join(a.dir, "Crash reports"), "paradise": a.dir, "cache": a.cache(), "scripts": filepath.Join(a.devDir(), "resources")}
+		"logs": a.logs(), "reports": filepath.Join(a.dir, "Crash reports"), "paradise": a.dir, "cache": a.cache(), "bench": a.benchDir(), "scripts": filepath.Join(a.devDir(), "resources")}
 	if g := filepath.Dir(c.Game); c.Game != "" {
 		at["game"] = g
 	}

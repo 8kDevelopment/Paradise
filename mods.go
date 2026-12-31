@@ -39,15 +39,19 @@ type Mod struct {
 	Where    string   `json:"where"`
 	Size     int64    `json:"size"`
 	Date     string   `json:"date"`
-	Known    bool     `json:"known"` // Paradise installed it
+	Known    bool     `json:"known"`   // Paradise installed it
+	Changed  []string `json:"changed"` // files somebody changed since it was installed
+	Shares   int      `json:"shares"`  // libraries it uses from another mod
 	Problems []string `json:"problems"`
 }
 
 type modRecord struct {
-	Name  string
-	Files []string
-	Repo  string `json:",omitempty"`
-	Tag   string `json:",omitempty"`
+	Name   string
+	Files  []string
+	Repo   string            `json:",omitempty"`
+	Tag    string            `json:",omitempty"`
+	Hash   map[string]string `json:",omitempty"` // file, SHA-256 as installed
+	Shared map[string]string `json:",omitempty"` // libraries another mod brings, so that they can be taken over
 }
 
 type ModBox struct {
@@ -144,15 +148,16 @@ func (b ModBox) list() []Mod {
 		out = append(out, m)
 	}
 	for _, r := range b.load() {
-		m := Mod{Name: r.Name, Files: r.Files, Repo: r.Repo, Tag: r.Tag, Known: true}
+		m := Mod{Name: r.Name, Files: r.Files, Repo: r.Repo, Tag: r.Tag, Known: true, Shares: len(r.Shared), Changed: b.changedFiles(r)}
 		n := 0
+		plain := onlyData(r.Files)
 		for _, f := range r.Files {
 			if !inside(f, b.Dir) {
 				n = -1 << 20
 			}
-			if isCode(f) && (isFile(f) || b.offAt(f) != "") {
+			if (isActive(f) || plain) && (isFile(f) || b.offAt(f) != "") {
 				n++
-				m.On = m.On || isFile(f)
+				m.On = m.On || isFile(f) && b.patchOff(f) == ""
 			}
 		}
 		if n > 0 && !taken[strings.ToLower(r.Files[0])] {
@@ -177,9 +182,26 @@ func (b ModBox) list() []Mod {
 			add(Mod{Name: strings.TrimSuffix(base, filepath.Ext(base)), Files: []string{f}, On: isFile(f)})
 		}
 	}
+	groups, _ := filepath.Glob(filepath.Join(b.mods(), "compat", "*"))
+	for _, g := range groups { // packages of patches, put there by hand or by Tequila's launcher. An empty folder is none
+		fs, _ := filepath.Glob(filepath.Join(g, "patches", "*.patch"))
+		fs = slices.DeleteFunc(fs, func(f string) bool { return !isFile(f) || taken[strings.ToLower(f)] })
+		if len(fs) > 0 {
+			add(Mod{Name: filepath.Base(g), Files: fs, On: b.patchOff(fs[0]) == ""})
+		}
+	}
 	b.check(out)
 	sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
 	return out
+}
+
+// rel is a path in the Tequila folder, with / and in small letters.
+func rel(dir, f string) string {
+	r, err := filepath.Rel(dir, f)
+	if err != nil {
+		return strings.ToLower(f)
+	}
+	return strings.ToLower(filepath.ToSlash(r))
 }
 
 // check finds what keeps mods from working.
@@ -189,7 +211,7 @@ func (b ModBox) check(l []Mod) {
 	names := map[string]int{}
 	for i := range l {
 		for _, f := range l[i].Files {
-			if isCode(f) && l[i].On {
+			if isCode(f) && l[i].On && !isShared(f) && !strings.HasPrefix(rel(b.Dir, f), "native/") {
 				names[strings.ToLower(filepath.Base(f))]++
 			}
 		}
@@ -210,10 +232,16 @@ func (b ModBox) check(l []Mod) {
 				say(filepath.Base(f) + " is missing. Install the mod again.")
 			}
 			ext := strings.ToLower(filepath.Ext(f))
+			if isPatch(f) {
+				if x, err := os.ReadFile(f); err == nil && checkPatch(x) != nil {
+					say(filepath.Base(f) + " is damaged, so Tequila passes over it. Install the mod again.")
+				}
+				continue
+			}
 			if on && (ext == ".dll" || ext == ".asi") && !is64DLL(f) {
 				say(filepath.Base(f) + " is not a 64-bit plugin, so it cannot load.")
 			}
-			if isCode(f) && on && names[strings.ToLower(filepath.Base(f))] > 1 {
+			if isCode(f) && on && !strings.HasPrefix(rel(b.Dir, f), "native/") && names[strings.ToLower(filepath.Base(f))] > 1 {
 				say("Another mod has a file with the same name. Only one of them loads.")
 			}
 			switch {
@@ -224,7 +252,7 @@ func (b ModBox) check(l []Mod) {
 			}
 		}
 		low := strings.ToLower(filepath.Base(m.Files[0]))
-		if m.On && low == "vicehook.dll" && vise {
+		if m.On && low == "vicehook.dll" && vise && !slices.ContainsFunc(m.Files, func(f string) bool { return strings.EqualFold(filepath.Base(f), "vise_core.dll") }) {
 			say("ViceHook and VISE both load plugins. Keep one of them on.")
 		}
 		if m.On && low == "sixm.dll" && !is("mods", "sixm_host.dll") {
@@ -252,11 +280,40 @@ func (b ModBox) find(id string) (Mod, error) {
 	return Mod{}, errors.New("this mod is not there any more")
 }
 
-// set turns a mod on or off. All its files change, or none.
-func (b ModBox) set(m Mod, on bool) error {
-	var did [][2]string
-	for _, f := range m.Files {
-		if !isCode(f) {
+// set turns a mod on or off. All its files change, or none. Libraries that other mods use stay in place.
+func (b ModBox) set(m Mod, on bool, now time.Time) error {
+	word := "Turned off: "
+	if on {
+		word = "Turned on: "
+	}
+	t := b.begin(word+m.Name, now)
+	l := b.load()
+	mine := func(r modRecord) bool { return len(r.Files) > 0 && strings.EqualFold(r.Files[0], m.Files[0]) }
+	files, plain := slices.Clone(m.Files), onlyData(m.Files)
+	if !on {
+		var err error
+		if files, err = t.release(l, mine); err != nil {
+			return t.fail(err)
+		}
+		if files == nil {
+			files = m.Files
+		}
+	}
+	for _, f := range files {
+		if isPatch(f) {
+			note := filepath.Join(filepath.Dir(filepath.Dir(f)), "disabled.txt")
+			if on && isFile(note) {
+				if err := t.move(note, filepath.Join(b.mods(), "removed", now.Format("20060102-150405")+" disabled.txt")); err != nil {
+					return t.fail(err)
+				}
+			} else if !on && !isFile(note) {
+				if err := t.write(note, []byte("off\r\n")); err != nil {
+					return t.fail(err)
+				}
+			}
+			continue
+		}
+		if !isActive(f) && !plain {
 			continue
 		}
 		from, to := f, b.offPaths(f)[0]
@@ -266,44 +323,105 @@ func (b ModBox) set(m Mod, on bool) error {
 		if from == "" || !isFile(from) {
 			continue
 		}
-		err := os.MkdirAll(filepath.Dir(to), 0o755)
-		if err == nil && isFile(to) {
-			err = errors.New("two copies of " + filepath.Base(f) + " exist. Remove one first")
+		if on && isFile(to) && isShared(f) && quickSHA(to) == quickSHA(from) { // another mod brought the same library meanwhile
+			continue
 		}
-		if err == nil {
-			err = os.Rename(from, to)
+		if err := t.move(from, to); err != nil {
+			return t.fail(err)
 		}
-		if err != nil {
-			for _, d := range did {
-				os.Rename(d[1], d[0])
-			}
-			return err
-		}
-		did = append(did, [2]string{from, to})
 	}
-	return nil
+	return t.done(l)
 }
+
+// release takes from a mod the libraries that other mods, which are on, need too. They become the owners, and the
+// files stay. It returns the files that are left to the mod, or nil when the mod is none of Paradise's.
+func (t *modTx) release(l []modRecord, mine func(modRecord) bool) ([]string, error) {
+	at := slices.IndexFunc(l, mine)
+	if at < 0 {
+		return nil, nil
+	}
+	for i := range l {
+		if i == at || !t.b.isOn(l[i]) {
+			continue
+		}
+		for _, f := range slices.Clone(l[at].Files) {
+			for k, sha := range l[i].Shared {
+				if !strings.EqualFold(k, f) || !isFile(f) || quickSHA(f) != sha {
+					continue
+				}
+				data, err := os.ReadFile(f)
+				if err == nil {
+					err = t.b.keepBlob(data)
+				}
+				if err != nil {
+					return nil, err
+				}
+				l[at].Files = slices.DeleteFunc(slices.Clone(l[at].Files), func(x string) bool { return x == f })
+				l[at].Shared = withHash(l[at].Shared, f, sha)
+				l[i].Files, l[i].Hash = append(slices.Clone(l[i].Files), f), withHash(l[i].Hash, f, sha)
+				l[i].Shared = without(l[i].Shared, k)
+			}
+		}
+	}
+	return l[at].Files, nil
+}
+
+func without(m map[string]string, k string) map[string]string {
+	n := map[string]string{}
+	for a, b := range m {
+		if a != k {
+			n[a] = b
+		}
+	}
+	return n
+}
+
+var badName = regexp.MustCompile(`[<>:"/\\|?*\x00-\x1f]`)
 
 // remove moves a mod's files to mods\removed, where the player can get them back.
 func (b ModBox) remove(m Mod, now time.Time) error {
-	name := strings.Trim(regexp.MustCompile(`[<>:"/\\|?*\x00-\x1f]`).ReplaceAllString(m.Name, "_"), ". ")
-	dst := filepath.Join(b.mods(), "removed", now.Format("20060102-150405")+" "+name)
-	for _, f := range m.Files {
-		rel, err := filepath.Rel(b.Dir, f)
-		if err != nil || !filepath.IsLocal(rel) {
+	t := b.begin("Removed: "+m.Name, now)
+	l := b.load()
+	mine := func(r modRecord) bool { return len(r.Files) > 0 && strings.EqualFold(r.Files[0], m.Files[0]) }
+	files, err := t.release(l, mine)
+	if err != nil {
+		return t.fail(err)
+	}
+	if files == nil {
+		files = m.Files
+	}
+	dst := filepath.Join(b.mods(), "removed", now.Format("20060102-150405")+" "+strings.Trim(badName.ReplaceAllString(m.Name, "_"), ". "))
+	for _, f := range files {
+		r, err := filepath.Rel(b.Dir, f)
+		if err != nil || !filepath.IsLocal(r) {
 			continue
 		}
-		for _, p := range append([]string{f}, b.offPaths(f)...) {
-			if isFile(p) {
-				if err := moveFile(p, filepath.Join(dst, rel)); err != nil {
-					return errors.New(filepath.Base(p) + " is in use. Close the game first")
-				}
+		at := []string{f}
+		if isPatch(f) {
+			if n := b.patchOff(f); n != "" {
+				at = append(at, n)
+			}
+		} else {
+			at = append(at, b.offPaths(f)...)
+		}
+		for i, p := range at {
+			if !isFile(p) {
+				continue
+			}
+			to := filepath.Join(dst, r)
+			if i > 0 && isFile(to) || isPatch(f) && i > 0 {
+				to = filepath.Join(dst, "off", filepath.Base(p))
+			}
+			if err := t.move(p, to); err != nil {
+				return t.fail(err)
 			}
 		}
+		if isPatch(f) {
+			os.Remove(filepath.Dir(f)) // only when empty
+			os.Remove(filepath.Dir(filepath.Dir(f)))
+		}
 	}
-	r := b.load()
-	r = slices.DeleteFunc(r, func(x modRecord) bool { return strings.EqualFold(x.Files[0], m.Files[0]) })
-	return b.save(r)
+	return t.done(slices.DeleteFunc(l, mine))
 }
 
 func moveFile(from, to string) error {
@@ -344,6 +462,32 @@ type ModPlan struct {
 	Left     []string          `json:"left"`     // not installed: programs, scripts for installing, documents
 	Loader   []string          `json:"loader"`   // files beside tequila.exe that Windows loads on their own
 	Replaces []string          `json:"replaces"` // files that are there already
+	Notes    []string          `json:"notes"`    // what is different from the file as it is
+}
+
+// order makes List from Files. The code comes first, because it names the mod.
+func (p *ModPlan) order() {
+	p.List = nil
+	for f := range p.Files {
+		p.List = append(p.List, f)
+	}
+	low := func(f string) int { // libraries of others and the copies for Native name nothing
+		switch {
+		case strings.HasPrefix(f, "native/"):
+			return 3
+		case isActive(f) && !isShared(f):
+			return 0
+		case isActive(f):
+			return 1
+		}
+		return 2
+	}
+	sort.Slice(p.List, func(i, j int) bool {
+		if a, b := low(p.List[i]), low(p.List[j]); a != b {
+			return a < b
+		}
+		return p.List[i] < p.List[j]
+	})
 }
 
 var loaders = strings.Fields("hid.dll dinput8.dll winmm.dll version.dll xinput1_3.dll xinput1_4.dll dsound.dll winhttp.dll vise_core.dll")
@@ -352,6 +496,19 @@ var loaders = strings.Fields("hid.dll dinput8.dll winmm.dll version.dll xinput1_
 var never = strings.Fields("dxgi.dll d3d12.dll d3d11.dll d3d12core.dll sdl3.dll wininet.dll vcruntime140.dll d3dcompiler_47.dll tequila.exe tequila-launcher.exe tequila_native.dll")
 
 var docRE = regexp.MustCompile(`(?i)^(licen[cs]e|readme|changelog|notice|third|credits|install|instructions|sha256sums).*|.*\.(md|pdf|url|html?|rtf|docx?)$`)
+
+var (
+	leftDirs   = strings.Fields("disabled docs tools licenses examples optional __macosx src source sdk")
+	knownDirs  = strings.Fields("mods plugins scripts profiles")
+	rawEntryRE = regexp.MustCompile(`^hash_[0-9a-f]{16}$`)
+	soundRE    = regexp.MustCompile(`(?i)\.(wav|ogg)$`)
+	programRE  = regexp.MustCompile(`(?i)\.(exe|bat|cmd|ps1|vbs|vbe|js|jse|msi|msix|com|scr|reg|lnk|py|sh|hta|sys|wsf|cpl|chm|pif|scf|jar|zip|7z|rar)$`)
+)
+
+// phoneKit is the release of Phone Kit that Tequila's makers looked at. Only its own helper program is taken.
+const phoneKit = "85332443295f42342b239212cfea98dff1822609f5476ad7ac627c6690140539"
+
+func isLeft(dir string) bool { return strings.HasPrefix(dir, ".") || slices.Contains(leftDirs, dir) }
 
 func planMod(name string, b []byte) (ModPlan, error) {
 	p := ModPlan{Name: strings.TrimSuffix(name, path.Ext(name)), Files: map[string][]byte{}}
@@ -363,73 +520,185 @@ func planMod(name string, b []byte) (ModPlan, error) {
 		}
 	}
 	in = unwrap(in)
-	rootDLL := false
+	names := make([]string, 0, len(in))
 	for n := range in {
-		if !strings.Contains(n, "/") && (strings.EqualFold(path.Ext(n), ".dll") || strings.EqualFold(path.Ext(n), ".asi")) {
-			rootDLL = true
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	dirs := func(n string) []string {
+		d := strings.Split(strings.ToLower(n), "/")
+		return d[:len(d)-1]
+	}
+	// A folder named sdk below scripts or plugins belongs to the mod.
+	trusted := sumOf(b) == phoneKit
+	out := func(n, x string) bool { return isLeft(x) && !(x == "sdk" && slices.Contains(dirs(n), "scripts")) }
+	left := func(n string) bool { return slices.ContainsFunc(dirs(n), func(x string) bool { return out(n, x) }) }
+
+	// A release can keep all it has in optional parts. Then those are the mod.
+	only := true
+	some := false
+	for _, n := range names {
+		if e := path.Ext(strings.ToLower(n)); e == ".dll" || e == ".asi" || e == ".luau" || e == ".lua" || e == ".patch" {
+			d := slices.DeleteFunc(dirs(n), func(x string) bool { return x == "optional" || x == "examples" })
+			if !left(n) {
+				only = false
+			} else if !slices.ContainsFunc(d, isLeft) {
+				some = true
+			}
 		}
 	}
-	code := 0
-	for n, data := range in {
-		low, base := strings.ToLower(n), strings.ToLower(path.Base(n))
-		ext := path.Ext(low)
-		top, rest, deep := strings.Cut(low, "/")
-		if deep && top == "bin" {
-			low, n = rest, n[4:]
-			top, _, deep = strings.Cut(low, "/")
+	if only = only && some; only {
+		p.Notes = append(p.Notes, "This file has only optional parts, so those are installed.")
+	}
+	skip := func(n string) bool {
+		return slices.ContainsFunc(dirs(n), func(x string) bool { return out(n, x) && !(only && (x == "optional" || x == "examples")) })
+	}
+
+	rootDLL, vise := false, false
+	plugins, packages, shallow := map[string]bool{}, map[string]bool{}, ""
+	deepest := 99
+	for _, n := range names {
+		low := strings.ToLower(n)
+		if skip(n) {
+			continue
 		}
-		switch ext {
-		case ".exe", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".msi", ".com", ".scr", ".reg", ".lnk", ".py", ".sh":
+		e := path.Ext(low)
+		if e == ".dll" || e == ".asi" {
+			rootDLL = rootDLL || !strings.Contains(n, "/")
+			vise = vise || path.Base(low) == "vise_core.dll"
+			if bytes.Contains(in[n], []byte("vise_plugin_init\x00")) {
+				plugins[strings.TrimSuffix(low, e)] = true
+			}
+		}
+		if e == ".dll" || e == ".asi" || e == ".luau" || e == ".lua" {
+			if k := strings.Count(n, "/"); k < deepest {
+				deepest, shallow = k, n[:len(n)-len(path.Base(n))]
+			}
+		}
+		if d := dirs(n); path.Base(low) == "vise.mod.json" && len(d) >= 2 && d[len(d)-2] == "packages" {
+			packages[strings.Join(d, "/")+"/"] = true
+		}
+	}
+	// Folders of sounds that a script names go with it.
+	sounds := map[string]string{}
+	for _, n := range names {
+		if e := path.Ext(strings.ToLower(n)); e != ".luau" && e != ".lua" || skip(n) || slices.ContainsFunc(dirs(n), func(d string) bool { return slices.Contains(knownDirs, d) }) {
+			continue
+		}
+		at := n[:len(n)-len(path.Base(n))]
+		for _, s := range names {
+			if below, ok := strings.CutPrefix(s, at); ok && soundRE.MatchString(s) {
+				if f, _, deep := strings.Cut(below, "/"); deep && (bytes.Contains(in[n], []byte(`"`+f+"/")) || bytes.Contains(in[n], []byte("'"+f+"/"))) {
+					sounds[at+f+"/"], sounds[n] = "scripts/"+f+"/", "scripts/"+path.Base(n)
+				}
+			}
+		}
+	}
+
+	raw, bad := 0, []string{}
+	unknown := ""
+	for _, n := range names {
+		data, low, base := in[n], strings.ToLower(n), strings.ToLower(path.Base(n))
+		ext, d := path.Ext(low), dirs(n)
+		deep := len(d) > 0
+		if programRE.MatchString(base) && !(trusted && (base == "phone-kit-host.exe" || ext == ".js")) || skip(n) || strings.HasPrefix(strings.ToLower(shallow), "bin/") && !strings.HasPrefix(n, shallow) {
 			p.Left = append(p.Left, n)
 			continue
 		}
 		if slices.Contains(never, base) {
 			return p, errors.New("this mod wants to replace " + path.Base(n) + ", a part of Tequila or of Windows' graphics. It was not installed")
 		}
-		if !deep && docRE.MatchString(base) || deep && (top == "docs" || top == "licenses" || top == "src" || top == "source") {
+		known := slices.IndexFunc(d, func(x string) bool { return slices.Contains(knownDirs, x) })
+		if known < 0 {
+			for k := range packages {
+				if strings.HasPrefix(low, k) {
+					known = strings.Count(k, "/") - 2
+				}
+			}
+		}
+		if known < 0 && rawEntryRE.MatchString(base) {
+			raw++
+			continue
+		}
+		if ext == ".patch" {
+			if err := checkPatch(data); err != nil {
+				bad = append(bad, path.Base(n)+" ("+err.Error()+")")
+				continue
+			}
+			p.Files["mods/compat/"+slug(p.Name)+"/patches/"+path.Base(n)] = data
+			continue
+		}
+		if docRE.MatchString(base) && (!deep || known >= 0 && len(d) == known+1) {
 			p.Left = append(p.Left, n)
 			continue
 		}
-		to := n
-		switch {
-		case deep && (top == "mods" || top == "plugins" || top == "scripts"):
-			to = top + n[len(top):]
-		case !deep && slices.Contains(loaders, base):
-			p.Loader = append(p.Loader, path.Base(n))
-		case !deep && base == "vise.ini":
-		case !deep && ext == ".luau":
-			to = "scripts/" + n
-		case !deep && ext == ".asi" && bytes.Contains(data, []byte("vise_plugin_init\x00")):
-			to = "plugins/" + n
-		case !deep, deep && rootDLL:
-			to = "mods/" + n
-		default:
-			return p, errors.New("the folders in this zip are not known, so it was not installed. Follow the steps of its creator")
-		}
-		if e := path.Ext(strings.ToLower(to)); e == ".dll" || e == ".asi" {
-			if !isDLL64(data) {
-				return p, errors.New(path.Base(n) + " is not a 64-bit Windows plugin")
+		short := strings.TrimPrefix(n, shallow)
+		to := ""
+		if (slices.Contains(loaders, base) || vise && (base == "vicehook.dll" || base == "vise-bundle.json")) && known < 0 && (!deep || short == path.Base(n)) {
+			if to = path.Base(n); ext == ".dll" {
+				p.Loader = append(p.Loader, to)
 			}
 		}
-		if isCode(to) {
-			code++
+		for k, v := range sounds {
+			if to == "" && (n == k || strings.HasSuffix(k, "/") && strings.HasPrefix(n, k)) {
+				to = v + strings.TrimPrefix(n, k)
+			}
+		}
+		viseCfg := (ext == ".ini" || ext == ".json" || ext == ".toml") && plugins[strings.TrimSuffix(low, ext)]
+		isPlugin := ext == ".asi" && plugins[strings.TrimSuffix(low, ext)] || viseCfg
+		switch {
+		case to != "":
+		case isPlugin && (known < 0 || d[known] == "mods" && len(d) == known+1): // VISE loads it only from there
+			to = "plugins/" + path.Base(n)
+		case known >= 0:
+			parts := strings.Split(n, "/")
+			if d[known] == "profiles" && (!vise || ext != ".json") {
+				p.Left = append(p.Left, n)
+				continue
+			}
+			to = d[known] + "/" + strings.Join(parts[known+1:], "/")
+		case base == "vise.ini", base == "vicehook.ini":
+			to = path.Base(n)
+		case ext == ".luau", ext == ".lua":
+			to = "scripts/" + short
+		case !strings.Contains(short, "/"), !deep, rootDLL, deepest < 99 && strings.HasPrefix(n, shallow) && strings.Contains(shallow, "/"):
+			to = "mods/" + short
+		default:
+			unknown = n
+			continue
+		}
+		if e := path.Ext(strings.ToLower(to)); (e == ".dll" || e == ".asi") && !isDLL64(data) {
+			return p, errors.New(path.Base(n) + " is not a 64-bit Windows plugin")
 		}
 		p.Files[to] = data
 	}
-	if code == 0 {
+	if raw > 0 {
+		p.Notes = append(p.Notes, fmt.Sprintf("%d raw parts of game archives (hash_…) are left out. Only Tequila's own launcher can turn them into patches.", raw))
+	}
+	if len(bad) > 0 {
+		p.Notes = append(p.Notes, "Not used: "+strings.Join(bad, ", "))
+	}
+	if unknown != "" {
+		return p, errors.New("the folders in this zip are not known, so it was not installed. Follow the steps of its creator")
+	}
+	p.order()
+	switch {
+	case !slices.ContainsFunc(p.List, isActive) && raw > 0:
+		return p, errors.New("this mod has only raw parts of game archives (hash_…). Only Tequila's own launcher can turn them into patches")
+	case !slices.ContainsFunc(p.List, isActive) && len(bad) > 0:
+		return p, errors.New("the patches of this mod cannot be used: " + strings.Join(bad, ", "))
+	case !slices.ContainsFunc(p.List, isActive) && !slices.ContainsFunc(p.List, func(f string) bool {
+		return strings.HasPrefix(f, "packages/") || strings.HasPrefix(f, "mods/stream/") || strings.HasPrefix(f, "mods/textures/")
+	}):
 		return p, errors.New("there is no mod in this file")
 	}
-	for f := range p.Files {
-		p.List = append(p.List, f)
-	}
-	sort.Slice(p.List, func(i, j int) bool { // the code first, because it names the mod
-		if a, b := isCode(p.List[i]), isCode(p.List[j]); a != b {
-			return a
-		}
-		return p.List[i] < p.List[j]
-	})
 	sort.Strings(p.Left)
 	return p, nil
+}
+
+func slug(s string) string {
+	s = strings.Trim(regexp.MustCompile(`[^a-z0-9._-]+`).ReplaceAllString(strings.ToLower(s), "-"), "-.")
+	return first(cut(s, 60), "patch")
 }
 
 func isDLL64(b []byte) bool {
@@ -483,7 +752,7 @@ func unwrap(in map[string][]byte) map[string][]byte {
 		top = t
 	}
 	switch strings.ToLower(top) {
-	case "mods", "plugins", "scripts", "bin":
+	case "mods", "plugins", "scripts", "profiles", "packages":
 		return in
 	}
 	out := map[string][]byte{}
@@ -502,67 +771,203 @@ func isSetting(f string) bool {
 }
 
 func (b ModBox) lookFor(p *ModPlan) {
+	b.mirror(p)
 	p.Replaces = nil
 	for _, f := range p.List {
 		to := filepath.Join(b.Dir, filepath.FromSlash(f))
-		if (isFile(to) || b.offAt(to) != "") && !isSetting(f) {
+		at := to
+		if !isFile(at) {
+			at = b.offAt(to)
+		}
+		if at != "" && !isSetting(f) && !strings.HasPrefix(f, "native/") && quickSHA(at) != sumOf(p.Files[f]) {
 			p.Replaces = append(p.Replaces, f)
 		}
 	}
 }
 
-// install writes a plan. Files it replaces go to mods\removed, and settings the player has are kept.
-func (b ModBox) install(p ModPlan, now time.Time) error {
-	keep := filepath.Join(b.mods(), "removed", now.Format("20060102-150405")+" before "+strings.Trim(regexp.MustCompile(`[<>:"/\\|?*\x00-\x1f]`).ReplaceAllString(p.Name, "_"), ". "))
-	var made []string
-	var moved [][2]string
-	undo := func(err error) error {
-		for _, f := range made {
-			os.Remove(f)
+// drop leaves out what is there already: the runner of VISE or ViceHook that another mod brought, and libraries
+// that a mod which is on has at the same place, byte for byte.
+func (b ModBox) drop(p *ModPlan, l []modRecord, mine func(modRecord) bool) (shared map[string]string, err error) {
+	shared = map[string]string{}
+	left := map[string][]byte{}
+	for f, d := range p.Files {
+		left[f] = d
+	}
+	bundle := func(f string) bool {
+		return slices.Contains(loaders, strings.TrimPrefix(f, "native/")) || f == "vise.ini" || f == "native/vise.ini"
+	}
+	own := slices.ContainsFunc(p.List, func(f string) bool { return isActive(f) && !bundle(f) && !isShared(f) })
+	names := map[string]bool{}
+	for _, r := range l {
+		if mine(r) {
+			continue
 		}
-		for i := len(moved) - 1; i >= 0; i-- {
-			os.Rename(moved[i][1], moved[i][0])
+		on := b.isOn(r)
+		hasRunner := slices.ContainsFunc(r.Files, func(f string) bool { return rel(b.Dir, f) == "vise_core.dll" })
+		_, brings := p.Files["vise_core.dll"]
+		for _, f := range r.Files {
+			n := rel(b.Dir, f)
+			for g, data := range p.Files {
+				if strings.ToLower(g) != n {
+					continue
+				}
+				sha := sumOf(data)
+				switch {
+				case isShared(g) && on && isFile(f) && quickSHA(f) == sha:
+					if err := b.keepBlob(data); err != nil {
+						return nil, err
+					}
+					shared[filepath.Join(b.Dir, filepath.FromSlash(g))] = sha
+					delete(left, g)
+				case own && bundle(g), own && hasRunner && brings: // the same runner again
+					delete(left, g)
+					names[r.Name] = true
+				}
+			}
 		}
-		return errors.New("the mod was not installed: " + err.Error())
+	}
+	if !slices.ContainsFunc(keysOf(left), isActive) { // it is nothing but the runner: then it is meant
+		return map[string]string{}, nil
+	}
+	if len(shared) > 0 {
+		p.Notes = append(p.Notes, fmt.Sprintf("%d libraries are used from your other mods.", len(shared)))
+	}
+	for n := range names {
+		p.Notes = append(p.Notes, n+" already brings the same runner, so there is no second copy.")
+	}
+	p.Files = left
+	p.order()
+	return shared, nil
+}
+
+func keysOf(m map[string][]byte) (l []string) {
+	for k := range m {
+		l = append(l, k)
+	}
+	return
+}
+
+// install writes a plan. Files it replaces go to mods\removed, and settings the player has are kept. A file that
+// another mod had belongs to this one from now on.
+func (b ModBox) install(p ModPlan, now time.Time) error { _, err := b.add(p, now); return err }
+
+func (b ModBox) add(p ModPlan, now time.Time) ([]string, error) {
+	keep := filepath.Join(b.mods(), "removed", now.Format("20060102-150405")+" before "+strings.Trim(badName.ReplaceAllString(p.Name, "_"), ". "))
+	t := b.begin("Installed: "+p.Name, now)
+	fail := func(err error) ([]string, error) {
+		return nil, t.fail(errors.New("the mod was not installed: " + err.Error()))
+	}
+	l := b.load()
+	files := map[string][]byte{}
+	for f, d := range p.Files {
+		files[f] = d
+	}
+	p.Files = files
+	b.mirror(&p)
+	p.order()
+	name := filepath.Join(b.Dir, filepath.FromSlash(p.List[0]))
+	mine := func(r modRecord) bool {
+		return p.Repo != "" && strings.EqualFold(r.Repo, p.Repo) || slices.ContainsFunc(r.Files, func(f string) bool { return strings.EqualFold(f, name) })
+	}
+	shared, err := b.drop(&p, l, mine)
+	if err != nil {
+		return fail(err)
 	}
 	wasOff := false
-	files := []string{}
+	rec := modRecord{Name: p.Name, Repo: p.Repo, Tag: p.Tag, Hash: map[string]string{}, Shared: shared}
+	mineNow := map[string]bool{}
 	for _, f := range p.List {
 		to := filepath.Join(b.Dir, filepath.FromSlash(f))
-		files = append(files, to)
+		rec.Files = append(rec.Files, to)
+		mineNow[strings.ToLower(to)] = true
 		if isSetting(f) && isFile(to) {
 			continue
 		}
-		for _, old := range append([]string{to}, b.offPaths(to)...) {
+		sum := sumOf(p.Files[f])
+		if !isSetting(f) {
+			rec.Hash[to] = sum
+		}
+		if isFile(to) && b.offAt(to) == "" && quickSHA(to) == sum { // the same file is there already
+			continue
+		}
+		at := []string{to}
+		if !isPatch(to) {
+			at = append(at, b.offPaths(to)...)
+		}
+		for i, old := range at {
 			if !isFile(old) {
 				continue
 			}
-			wasOff = wasOff || old != to
-			rel, _ := filepath.Rel(b.Dir, to)
-			at := filepath.Join(keep, rel)
-			if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
-				return undo(err)
+			wasOff = wasOff || old != to && !strings.HasPrefix(f, "native/")
+			put := filepath.Join(keep, filepath.FromSlash(f))
+			if isFile(put) {
+				put = filepath.Join(keep, fmt.Sprintf("other %d", i), filepath.FromSlash(f))
 			}
-			if err := os.Rename(old, at); err != nil {
-				return undo(errors.New(filepath.Base(old) + " is in use. Close the game first"))
+			if err := t.move(old, put); err != nil {
+				return fail(err)
 			}
-			moved = append(moved, [2]string{old, at})
 		}
-		if err := atomicWrite(to, p.Files[f]); err != nil {
-			return undo(err)
+		if err := t.write(to, p.Files[f]); err != nil {
+			return fail(err)
 		}
-		made = append(made, to)
 	}
-	rec := slices.DeleteFunc(b.load(), func(r modRecord) bool {
-		return slices.ContainsFunc(r.Files, func(f string) bool { return strings.EqualFold(f, files[0]) })
-	})
-	if err := b.save(append(rec, modRecord{p.Name, files, p.Repo, p.Tag})); err != nil {
-		return undo(err)
+	// files of the version before that the new one does not have, and files taken from others
+	out := []modRecord{}
+	for _, r := range l {
+		if mine(r) {
+			for _, f := range r.Files {
+				if mineNow[strings.ToLower(f)] || shared[f] != "" || isSetting(f) {
+					continue
+				}
+				for _, at := range append([]string{f}, b.offPaths(f)...) {
+					if isFile(at) && inside(at, b.Dir) {
+						if err := t.move(at, filepath.Join(keep, "old", filepath.FromSlash(rel(b.Dir, f)))); err != nil {
+							return fail(err)
+						}
+					}
+				}
+			}
+			continue
+		}
+		kept := slices.DeleteFunc(slices.Clone(r.Files), func(f string) bool { return mineNow[strings.ToLower(f)] })
+		if len(kept) != len(r.Files) {
+			h := map[string]string{}
+			for f, s := range r.Hash {
+				if !mineNow[strings.ToLower(f)] {
+					h[f] = s
+				}
+			}
+			if r.Files, r.Hash = kept, h; !slices.ContainsFunc(kept, isActive) {
+				p.Notes = append(p.Notes, r.Name+" is replaced by this mod.")
+				continue
+			}
+		}
+		out = append(out, r)
 	}
-	if wasOff {
-		return b.set(Mod{Files: files}, false)
+	out = append(out, rec)
+	if err := t.handOver(out, func(r modRecord) bool { return !b.isOn(r) }); err != nil {
+		return fail(err)
 	}
-	return nil
+	if err := t.done(out); err != nil {
+		return nil, err
+	}
+	if wasOff { // it was off before, so it stays off. Both are one step for Undo
+		l := b.steps()
+		if err := b.set(Mod{Name: p.Name, Files: rec.Files}, false, now); err != nil {
+			return p.Notes, err
+		}
+		if n := b.steps(); len(n) > 1 && len(l) > 0 {
+			s := l[0]
+			s.Moves = append(slices.Clone(s.Moves), n[0].Moves...)
+			b.keepSteps(append([]modStep{s}, l[1:]...))
+		}
+	}
+	return p.Notes, nil
+}
+
+func (b ModBox) keepSteps(l []modStep) {
+	x, _ := json.Marshal(l[:min(len(l), keepSteps)])
+	atomicWrite(b.stepFile(), x)
 }
 
 // ---- the list on the internet ----
@@ -664,7 +1069,7 @@ func planWeb(name, repo string, r release, say Progress) (ModPlan, error) {
 
 // ---- backup ----
 
-var modDirs = []string{"mods", "plugins", "scripts"}
+var modDirs = []string{"mods", "plugins", "scripts", "profiles", "packages", "native/mods", "native/plugins", "native/scripts", "native/profiles", "native/packages"}
 
 func (b ModBox) backup(now time.Time) (string, error) {
 	var files []string
@@ -741,7 +1146,7 @@ func (b ModBox) restore(name string, now time.Time) error {
 		return err
 	}
 	for f := range files {
-		if a, _, _ := strings.Cut(f, "/"); !slices.Contains(modDirs, a) {
+		if !slices.ContainsFunc(modDirs, func(d string) bool { return strings.HasPrefix(f, d+"/") }) {
 			return errors.New("this is not a backup of mods")
 		}
 	}
@@ -770,6 +1175,8 @@ func (b ModBox) restore(name string, now time.Time) error {
 			return err
 		}
 	}
+	os.Remove(b.stepFile()) // earlier steps do not fit any more
+	b.tidyStore()
 	return nil
 }
 
